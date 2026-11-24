@@ -1,14 +1,10 @@
 /* AI 비서 패널 — lectures.html / crm 공용
  * 사용: <script src="/js/assistant-markdown.js" defer></script>
  *       <script src="/js/assistant-panel.js" defer></script>
- * 전제: 페이지가 localStorage 'ailab_tokens'에 Cognito 토큰 저장 (lectures.html 로그인과 공유)
+ * 전제: 페이지가 공통 틀(/js/admin-shell.js)을 먼저 싣는다. 토큰과 401 처리는 AilabAdmin.api가 맡는다.
  * 서버가 대화를 보관하고(7일), 패널은 대화 id만 sessionStorage에 둔다.
  */
 (function () {
-  const API_URL = 'https://tnibst6km5.execute-api.ap-northeast-2.amazonaws.com/prod';
-  const COGNITO_URL = 'https://cognito-idp.ap-northeast-2.amazonaws.com/';
-  const CLIENT_ID = '7dpeoqp3n1870th6u6qbsj09mu';
-  const TOKEN_KEY = 'ailab_tokens';
   const CONV_KEY = 'ailab_assistant_conversation';
   const WIDE_KEY = 'ailab_assistant_wide';
   const POLL_MS = 1500;
@@ -22,57 +18,11 @@
   const announced = new Set();        // 이미 페이지에 알린 변경(toolUseId)
   let primed = false;                 // 첫 스냅숏의 완료 변경은 알리지 않는다(예전 것)
 
-  /* ── 토큰 (lectures.html과 동일 로직) ── */
-  function loadTokens() { try { return JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (e) { return null; } }
-  function saveTokens(t) { localStorage.setItem(TOKEN_KEY, JSON.stringify(t)); }
-  function parseJwt(t) {
-    try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); }
-    catch (e) { return {}; }
-  }
-  async function refreshTokens() {
-    const t = loadTokens();
-    if (!t || !t.refreshToken) return false;
-    try {
-      const res = await fetch(COGNITO_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth' },
-        body: JSON.stringify({ AuthFlow: 'REFRESH_TOKEN_AUTH', ClientId: CLIENT_ID, AuthParameters: { REFRESH_TOKEN: t.refreshToken } }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw data;
-      const idToken = data.AuthenticationResult.IdToken;
-      saveTokens({ idToken: idToken, refreshToken: t.refreshToken, exp: parseJwt(idToken).exp });
-      return true;
-    } catch (e) { return false; }
-  }
-  async function getToken() {
-    let t = loadTokens();
-    if (!t) return null;
-    if (t.exp && t.exp * 1000 < Date.now() + 60000) {
-      if (!await refreshTokens()) return null;
-      t = loadTokens();
-    }
-    return t.idToken;
-  }
-
-  /* ── API ── */
-  async function api(path, body, retried) {
-    const token = await getToken();
-    if (!token) throw new Error('로그인 후 사용할 수 있습니다.');
-    const res = await fetch(API_URL + path, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (res.status === 401 && !retried && await refreshTokens()) return api(path, body, true);
-    let data = {};
-    try { data = await res.json(); } catch (e) { /* 본문 없음 */ }
-    if (!res.ok) {
-      const err = new Error(data.error || data.message || ('API 오류 ' + res.status));
-      err.status = res.status;
-      throw err;
-    }
-    return data;
+  /* ── API: 토큰을 붙이고 401을 다루는 일은 공통 틀이 한다 ── */
+  function api(path, body) {
+    // 새 패널 파일과 캐시된 옛 페이지가 잠깐 섞일 수 있다(공통 틀이 없는 페이지)
+    if (!window.AilabAdmin) return Promise.reject(new Error('화면을 새로고침한 뒤 다시 시도해 주세요.'));
+    return window.AilabAdmin.api(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined);
   }
 
   /* ── 스타일 ── */
