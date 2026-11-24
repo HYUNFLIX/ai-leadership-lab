@@ -6,129 +6,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>방문자 통계 - AI Leadership Lab</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="/css/admin.css">
+<script src="/js/admin-shell.js" data-page="visitors" defer></script>
 <style>
-  :root{
-    --primary:#6366f1; --primary-soft:#818cf8; --secondary:#a855f7;
-    --ink:#e2e8f0; --ink-soft:#94a3b8; --ink-mute:#64748b;
-    --bg:#0a0e1a; --panel:rgba(255,255,255,.06); --panel-line:rgba(255,255,255,.12);
-    --radius:12px;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:'Pretendard',-apple-system,sans-serif;background:var(--bg);color:var(--ink);
-    line-height:1.6;min-height:100vh;word-break:keep-all;}
-  button{font-family:inherit;}
-  .hidden{display:none!important;}
-
-  /* ── 로그인 ── */
-  .login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:1000;}
-  .login-box{width:min(380px,90vw);padding:2.2rem;border-radius:16px;background:var(--panel);
-    border:1px solid var(--panel-line);backdrop-filter:blur(20px);}
-  .login-box .logo{font-size:1.3rem;font-weight:800;margin-bottom:.3rem;}
-  .login-box .logo span,.topbar .brand span{background:linear-gradient(135deg,var(--primary-soft),var(--secondary));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-  .login-box .subtitle{font-size:.85rem;color:var(--ink-soft);margin-bottom:1.4rem;}
-  .login-box form{display:flex;flex-direction:column;gap:.6rem;}
-  .login-input{padding:.8rem 1rem;border-radius:10px;border:1px solid var(--panel-line);
-    background:rgba(255,255,255,.05);color:var(--ink);font-size:.94rem;font-family:inherit;}
-  .login-input:focus{outline:2px solid var(--primary);}
-  .btn-login{padding:.85rem;border:none;border-radius:10px;background:var(--primary);color:#fff;font-weight:700;font-size:.95rem;cursor:pointer;}
-  .login-error{margin-top:.8rem;font-size:.82rem;color:#fca5a5;display:none;}
-  .login-error.show{display:block;}
-
-  /* ── 레이아웃 ── */
-  .topbar{position:sticky;top:0;z-index:100;background:rgba(10,14,26,.92);backdrop-filter:blur(16px);
-    border-bottom:1px solid var(--panel-line);padding:.9rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;}
-  .topbar .brand{font-weight:800;font-size:1.05rem;text-decoration:none;color:var(--ink);}
-  .topbar nav{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;}
-  .topbar nav a,.topbar nav button{font-size:.84rem;color:var(--ink-soft);text-decoration:none;
-    padding:.45rem .8rem;border-radius:8px;border:none;background:none;cursor:pointer;}
-  .topbar nav a:hover,.topbar nav button:hover{background:var(--panel);color:var(--ink);}
-  .topbar nav a.on{color:var(--ink);background:var(--panel);}
+  /* 색·카드·상단 메뉴·로그인은 /css/admin.css. 여기는 이 화면만의 배치 */
   .wrap{max-width:1200px;margin:0 auto;padding:1.6rem 1.5rem 5rem;}
-  @media(max-width:600px){.wrap{padding:1.2rem 1rem 4rem;}.topbar{padding:.8rem 1rem;gap:.5rem;}
-    /* 좁은 화면: 상단 메뉴를 한 줄로 유지 (넘치면 메뉴만 가로 스크롤) */
-    .topbar .brand{white-space:nowrap;}
-    .topbar nav{flex-wrap:nowrap;gap:.15rem;min-width:0;overflow-x:auto;}
-    .topbar nav a,.topbar nav button{padding:.45rem .5rem;font-size:.8rem;white-space:nowrap;}}
+  @media(max-width:600px){.wrap{padding:1.2rem 1rem 4rem;}}
 
   .head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.2rem;flex-wrap:wrap;}
   .head h1{font-size:1.25rem;font-weight:800;}
-  .range{display:flex;gap:.3rem;padding:.25rem;border-radius:10px;background:var(--panel);border:1px solid var(--panel-line);}
-  .range button{padding:.4rem .85rem;border-radius:7px;border:none;background:none;color:var(--ink-soft);font-size:.82rem;font-weight:600;cursor:pointer;}
-  .range button.on{background:var(--primary);color:#fff;}
+  .range{display:flex;gap:.3rem;padding:.25rem;border-radius:10px;background:var(--bg-tertiary);border:1px solid var(--border-color);}
+  .range button{padding:.4rem .85rem;border-radius:7px;border:none;background:none;color:var(--text-secondary);font-size:.82rem;font-weight:600;cursor:pointer;}
+  .range button.on{background:var(--bg-primary);color:var(--primary-dark);box-shadow:var(--shadow);}
 
   /* ── 요약 타일 ── */
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:1.2rem;}
   @media(max-width:760px){.tiles{grid-template-columns:repeat(2,1fr);}}
-  .tile{padding:1rem 1.1rem;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-line);}
-  .tile .l{font-size:.78rem;color:var(--ink-soft);}
+  .tile{padding:1rem 1.1rem;border-radius:var(--radius-lg);background:var(--bg-primary);border:1px solid var(--border-color);box-shadow:var(--shadow);}
+  .tile .l{font-size:.78rem;color:var(--text-secondary);}
   .tile .n{font-size:1.7rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;}
-  .tile .s{font-size:.74rem;color:var(--ink-mute);}
+  .tile .s{font-size:.74rem;color:var(--text-secondary);}
 
   /* ── 카드 ── */
-  .card{padding:1.2rem 1.3rem;border-radius:var(--radius);background:var(--panel);border:1px solid var(--panel-line);margin-bottom:1.2rem;}
+  .card{margin-bottom:1.2rem;}
   .card h2{font-size:.95rem;font-weight:700;margin-bottom:.2rem;}
-  .card .sub{font-size:.76rem;color:var(--ink-mute);margin-bottom:.9rem;}
+  .card .sub{font-size:.76rem;color:var(--text-secondary);margin-bottom:.9rem;}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;}
   @media(max-width:860px){.grid2{grid-template-columns:1fr;}}
-  .grid2 .card{margin-bottom:0;}
+  .grid2 .card{margin-bottom:0;min-width:0;}
 
   /* ── 막대 차트 ── */
   .chart{position:relative;}
   .chart svg{display:block;width:100%;height:220px;overflow:visible;}
-  .chart .grid line{stroke:rgba(255,255,255,.07);}
-  .chart .axis text{fill:var(--ink-mute);font-size:11px;}
-  .chart .bar{fill:var(--primary-soft);pointer-events:none;}
-  .chart .hit:hover + .bar,.chart .bar.hl{fill:#a5b4fc;}
-  .tip{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:#1e2540;border:1px solid var(--panel-line);
+  .chart .grid line{stroke:var(--border-color);}
+  .chart .axis text{fill:var(--text-secondary);font-size:11px;}
+  .chart .bar{fill:var(--primary);pointer-events:none;}
+  .chart .hit:hover + .bar{fill:var(--primary-dark);}
+  .tip{position:absolute;pointer-events:none;transform:translate(-50%,-100%);background:var(--text-primary);color:#fff;
     border-radius:8px;padding:.45rem .7rem;font-size:.78rem;white-space:nowrap;opacity:0;transition:opacity .1s;}
   .tip.show{opacity:1;}
-  .tip b{display:block;font-size:.74rem;color:var(--ink-soft);font-weight:600;}
+  .tip b{display:block;font-size:.74rem;color:#cbd5e1;font-weight:600;}
 
   /* ── 순위 표 ── */
   .rank{width:100%;border-collapse:collapse;font-size:.85rem;}
-  .rank td{padding:.45rem 0;border-bottom:1px dashed rgba(255,255,255,.07);vertical-align:middle;}
+  .rank td{padding:.45rem 0;border-bottom:1px dashed var(--border-color);vertical-align:middle;}
   .rank td.name{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:.8rem;}
   .rank td.num{width:4.5rem;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
-  .rank .bg{height:4px;border-radius:2px;background:rgba(129,140,248,.55);margin-top:.25rem;}
-  .empty{padding:1.5rem 0;text-align:center;color:var(--ink-mute);font-size:.85rem;}
+  .rank .bg{height:4px;border-radius:2px;background:rgba(99,102,241,.45);margin-top:.25rem;}
+  .empty{padding:1.5rem 0;text-align:center;color:var(--text-secondary);font-size:.85rem;}
 
-  details.table{margin-top:.8rem;font-size:.8rem;color:var(--ink-soft);}
+  details.table{margin-top:.8rem;font-size:.8rem;color:var(--text-secondary);}
   details.table summary{cursor:pointer;}
   details.table table{width:100%;border-collapse:collapse;margin-top:.5rem;}
-  details.table th,details.table td{padding:.3rem .4rem;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums;}
+  details.table th,details.table td{padding:.3rem .4rem;text-align:right;border-bottom:1px solid var(--border-color);font-variant-numeric:tabular-nums;}
   details.table th:first-child,details.table td:first-child{text-align:left;}
-  .note{font-size:.76rem;color:var(--ink-mute);line-height:1.7;}
+  .note{font-size:.76rem;color:var(--text-secondary);line-height:1.7;}
 </style>
 </head>
 <body>
 
-<!-- 로그인 -->
-<div class="login-screen" id="loginScreen">
-  <div class="login-box">
-    <div class="logo"><span>AI</span> Leadership Lab</div>
-    <p class="subtitle">방문자 통계</p>
-    <form id="loginForm" onsubmit="signInCognito(event)">
-      <input type="email" id="loginEmail" class="login-input" placeholder="이메일" required autocomplete="username">
-      <input type="password" id="loginPassword" class="login-input" placeholder="비밀번호" required autocomplete="current-password">
-      <button class="btn-login" id="loginBtn" type="submit">로그인</button>
-    </form>
-    <div class="login-error" id="loginError"></div>
-  </div>
-</div>
-
-<!-- 메인 -->
-<div id="mainContent" style="display:none;">
-  <div class="topbar">
-    <a class="brand" href="/"><span>AI</span> 관리자</a>
-    <nav>
-      <a href="/lectures.html">강의 이력</a>
-      <a href="/crm/">고객사</a>
-      <a href="/crm/visitors.html" class="on">방문자</a>
-      <button onclick="signOutUser()">로그아웃</button>
-    </nav>
-  </div>
-
+<!-- 상단 메뉴와 로그인 화면은 /js/admin-shell.js가 그린다 -->
+<div class="admin-main">
   <div class="wrap">
     <div class="head">
       <h1>홈페이지 방문자</h1>
@@ -169,11 +107,6 @@
 </div>
 
 <script>
-  const API_URL = 'https://tnibst6km5.execute-api.ap-northeast-2.amazonaws.com/prod';
-  const COGNITO_URL = 'https://cognito-idp.ap-northeast-2.amazonaws.com/';
-  const COGNITO_CLIENT_ID = '7dpeoqp3n1870th6u6qbsj09mu';
-  const TOKEN_KEY = 'ailab_tokens';
-
   // 유입처 도메인 → 읽기 쉬운 이름
   const SOURCE_NAMES = [
     [/naver\.com$/, '네이버'], [/google\./, '구글'], [/daum\.net$|kakao\.com$/, '다음·카카오'],
@@ -184,89 +117,6 @@
 
   let days = 30;
   let lastDaily = null;
-
-  // ================ 토큰/인증 (crm/index.html과 동일) ================
-  function saveTokens(t) { localStorage.setItem(TOKEN_KEY, JSON.stringify(t)); }
-  function loadTokens() { try { return JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (e) { return null; } }
-  function clearTokens() { localStorage.removeItem(TOKEN_KEY); }
-  function parseJwt(t) {
-    try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); }
-    catch (e) { return {}; }
-  }
-  async function cognito(target, body) {
-    const res = await fetch(COGNITO_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.' + target },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json();
-    if (!res.ok) throw data;
-    return data;
-  }
-  async function refreshTokens() {
-    const t = loadTokens();
-    if (!t || !t.refreshToken) return false;
-    try {
-      const out = await cognito('InitiateAuth', { AuthFlow: 'REFRESH_TOKEN_AUTH', ClientId: COGNITO_CLIENT_ID, AuthParameters: { REFRESH_TOKEN: t.refreshToken } });
-      const idToken = out.AuthenticationResult.IdToken;
-      saveTokens({ idToken: idToken, refreshToken: t.refreshToken, exp: parseJwt(idToken).exp });
-      return true;
-    } catch (e) { clearTokens(); return false; }
-  }
-  async function getIdToken() {
-    let t = loadTokens();
-    if (!t) return null;
-    if (t.exp && t.exp * 1000 < Date.now() + 60000) {
-      if (!await refreshTokens()) return null;
-      t = loadTokens();
-    }
-    return t.idToken;
-  }
-  async function api(path) {
-    const token = await getIdToken();
-    if (!token) { showLogin(); throw new Error('로그인이 필요합니다'); }
-    const res = await fetch(API_URL + path, { headers: { 'Authorization': 'Bearer ' + token } });
-    if (res.status === 401) {
-      if (await refreshTokens()) return api(path);
-      showLogin();
-      throw new Error('세션이 만료되었습니다');
-    }
-    if (!res.ok) throw new Error('API 오류 ' + res.status);
-    return res.json();
-  }
-
-  function showLogin() {
-    document.getElementById('loginScreen').classList.remove('hidden');
-    document.getElementById('mainContent').style.display = 'none';
-  }
-  function hideLogin() {
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('mainContent').style.display = 'block';
-  }
-
-  window.signInCognito = async function (e) {
-    e.preventDefault();
-    const errEl = document.getElementById('loginError');
-    errEl.classList.remove('show');
-    const btn = document.getElementById('loginBtn');
-    btn.disabled = true;
-    try {
-      const out = await cognito('InitiateAuth', {
-        AuthFlow: 'USER_PASSWORD_AUTH', ClientId: COGNITO_CLIENT_ID,
-        AuthParameters: { USERNAME: document.getElementById('loginEmail').value.trim(), PASSWORD: document.getElementById('loginPassword').value },
-      });
-      const idToken = out.AuthenticationResult.IdToken;
-      saveTokens({ idToken: idToken, refreshToken: out.AuthenticationResult.RefreshToken, exp: parseJwt(idToken).exp });
-      hideLogin();
-      await load();
-    } catch (err) {
-      errEl.textContent = (err.__type || '').indexOf('NotAuthorized') !== -1 ? '이메일 또는 비밀번호가 올바르지 않습니다.' : '로그인 실패: ' + (err.message || err.__type || '오류');
-      errEl.classList.add('show');
-    } finally {
-      btn.disabled = false;
-    }
-  };
-  window.signOutUser = function () { clearTokens(); showLogin(); };
 
   // ================ 렌더 ================
   function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
@@ -367,7 +217,7 @@
 
   async function load() {
     try {
-      const data = await api('/analytics?days=' + days);
+      const data = await AilabAdmin.api('/analytics?days=' + days);
       renderTiles(data.daily);
       lastDaily = data.daily;
       renderChart(data.daily);
@@ -389,11 +239,8 @@
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => lastDaily && renderChart(lastDaily), 150); });
 
-  (async function () {
-    const token = await getIdToken();
-    if (token) { hideLogin(); await load(); }
-    else showLogin();
-  })();
+  // 로그인된 뒤(다시 로그인한 뒤에도) 통계를 불러온다
+  document.addEventListener('DOMContentLoaded', () => { AilabAdmin.ready(load); });
 </script>
 </body>
 </html>
