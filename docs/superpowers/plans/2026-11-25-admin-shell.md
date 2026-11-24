@@ -1664,7 +1664,8 @@ export function reporter() {
 //   cognito call: { target('InitiateAuth' 등), body }
 // tokens를 주면 첫 방문 때만 localStorage에 넣는다(로그아웃 뒤 새로 열릴 때 다시 넣지 않는다).
 export async function openPage(browser, { url, viewport = { width: 1440, height: 900 }, tokens = null, api = () => null, cognito = () => null, darkMode = false, init = null }) {
-  const page = await browser.newPage();
+  // 페이지마다 저장소(localStorage)를 따로 쓴다. 앞 시나리오의 토큰이 다음 시나리오로 새지 않게 한다
+  const page = await (await browser.createBrowserContext()).newPage();
   const ctx = { page, errors: [], dialogs: [], acceptDialogs: false, apiCalls: [], cognitoCalls: [] };
   await page.setViewport(viewport);
   if (darkMode) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
@@ -1804,6 +1805,7 @@ async function submitLogin(page, email, password, newPassword) {
     window.AilabAdmin.toast('<b>실패</b>', { type: 'error' });
   });
   check('알림: 글자 그대로 보이고 버튼이 붙는다', await page.evaluate(() => { const t = [...document.querySelectorAll('.admin-toast')]; return t.length === 2 && t[0].querySelector('.admin-toast-action').textContent === '되돌리기' && t[1].querySelector('span').textContent === '<b>실패</b>' && t[1].getAttribute('role') === 'alert' && !t[1].querySelector('b'); }));
+  await wait(400);                                  // 등장 애니메이션(0.3초)이 끝난 뒤 누른다
   await page.click('.admin-toast-action');
   await wait(500);
   check('알림: 버튼을 누르면 동작하고 닫힌다', await page.evaluate(() => window.__undone === 1 && document.querySelectorAll('.admin-toast-action').length === 0));
@@ -3216,3 +3218,15 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 - **설계와 달라진 점:** 위 "설계와 달라지는 점" 표의 여섯 가지. Task 7에서 설계 문서에 적는다.
 - **이름 일치:** `createSession`의 반환(`getToken`·`user`·`signIn`·`signOut`·`api`)과 `onSignedOut`의 이유 값(`'user'`·`'expired'`), `signIn`의 결과(`signedIn`·`needsNewPassword`), `AilabAdmin`의 다섯 멤버, 공통 틀이 그리는 요소(`.admin-header`·`.admin-nav`·`.admin-email`·`.admin-logout`·`.admin-menu-toggle`·`#adminMenu`·`#loginScreen`·`#loginEmail`·`#loginPassword`·`#loginNewPassword`·`#loginBtn`·`#loginError`·`.admin-login-sub`·`.admin-toasts`·`.admin-toast`·`.admin-toast-action`), `body.admin-in`·`.admin-main`, `--admin-header-height`, `CrmUtils`의 세 함수, 고객사 화면의 요소 id, 검증 도구의 내보내기(`ROOT`·`ORIGIN`·`wait`·`makeTokens`·`launch`·`reporter`·`openPage`·`shown`·`text`·`noOverflow`·`MOBILE`)가 만드는 태스크와 쓰는 태스크·검증 스크립트에서 같다.
 - **검증 항목 수:** 단위 테스트 13 → 17(Task 1) → 32(Task 2). 화면 검증은 공통 틀 42(방문자만 28, 방문자+강의 35), 강의 이력 45, 고객사 27, 패널 15.
+
+## 실행 중 달라진 점 (2026-11-25)
+
+화면과 공통 틀의 코드는 계획 그대로 들어갔다. 고친 것은 검증 도구 두 군데다.
+
+- **검증 도구의 저장소 분리**: `lib.mjs`의 `openPage`가 페이지마다 브라우저 컨텍스트를 따로 만든다. 처음에는 한 브라우저의 `localStorage`를 함께 써서, 앞 시나리오의 가짜 토큰이 "로그인 안 된 상태" 시나리오로 넘어가 한 항목이 실패했다.
+- **알림 버튼 클릭 전 대기**: `shell-check.mjs`가 알림을 띄운 직후 버튼을 눌러, 등장 애니메이션(0.3초) 도중이라 클릭이 실패했다. 0.4초 기다린 뒤 누른다.
+
+계획에 없던 확인을 두 가지 더 했다(가짜 인증 서버, 가짜 데이터).
+
+- 로그인 화면을 1440px·390px에서 캡처해 배치를 확인했다.
+- 강의 등록 창에 값을 쓰던 중 세션이 만료되면 로그인 화면이 덮이고, 다시 로그인하면 창과 입력 값이 그대로 남아 있음을 확인했다.
