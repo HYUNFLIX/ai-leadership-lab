@@ -12,143 +12,12 @@
     <!-- SheetJS for Excel export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 
+    <!-- 공통 스타일과 공통 틀(상단 메뉴·로그인·알림) -->
+    <link rel="stylesheet" href="/css/admin.css">
+    <script src="/js/admin-shell.js" data-page="lectures" defer></script>
+
     <style>
-        /* ================ Variables ================ */
-        :root {
-            --primary: #6366f1;
-            --primary-dark: #4f46e5;
-            --secondary: #a855f7;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --info: #3b82f6;
-
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --text-muted: #94a3b8;
-
-            --bg-primary: #ffffff;
-            --bg-secondary: #f8fafc;
-            --bg-tertiary: #f1f5f9;
-
-            --border-color: #e2e8f0;
-            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
-            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
-
-            --font-primary: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-            --radius: 0.5rem;
-            --radius-lg: 0.75rem;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --text-primary: #f1f5f9;
-                --text-secondary: #cbd5e1;
-                --text-muted: #94a3b8;
-                --bg-primary: #0f172a;
-                --bg-secondary: #1e293b;
-                --bg-tertiary: #334155;
-                --border-color: #475569;
-            }
-        }
-
-        /* ================ Base ================ */
-        *, *::before, *::after {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: var(--font-primary);
-            background: var(--bg-secondary);
-            color: var(--text-primary);
-            line-height: 1.6;
-            min-height: 100vh;
-        }
-
-        /* ================ Header ================ */
-        .header {
-            background: var(--bg-primary);
-            border-bottom: 1px solid var(--border-color);
-            padding: 1rem 2rem;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .header-content {
-            max-width: 1400px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .logo span {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .sync-status {
-            display: flex;
-            align-items: center;
-            gap: 0.375rem;
-            font-size: 0.75rem;
-            padding: 0.25rem 0.625rem;
-            border-radius: 9999px;
-            background: var(--bg-tertiary);
-            color: var(--text-muted);
-        }
-
-        .sync-status.connected {
-            background: rgba(16, 185, 129, 0.1);
-            color: var(--success);
-        }
-
-        .sync-status.error {
-            background: rgba(239, 68, 68, 0.1);
-            color: var(--danger);
-        }
-
-        .sync-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: currentColor;
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 1rem;
-        }
-
-        /* 모바일 전용 메뉴 버튼 (768px 이하에서만 표시) */
-        .menu-toggle {
-            display: none;
-            width: 40px;
-            height: 40px;
-            flex-shrink: 0;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            cursor: pointer;
-        }
+        /* 색·기본 스타일·버튼·입력칸·상단 메뉴·로그인·알림은 /css/admin.css. 여기는 이 화면만의 배치 */
 
         /* 모바일 전용 정렬 선택 (표 머리글이 숨겨지므로 대체) — .filter-group보다 우선하도록 클래스 2개 */
         .filter-group.mobile-sort {
@@ -361,109 +230,6 @@
             gap: 1rem;
         }
 
-        /* ================ Buttons ================ */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.625rem 1.25rem;
-            border-radius: var(--radius);
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            border: none;
-            transition: all 0.2s;
-            text-decoration: none;
-        }
-
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-        }
-
-        .btn-secondary {
-            background: var(--bg-tertiary);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-        }
-
-        .btn-secondary:hover:not(:disabled) {
-            background: var(--border-color);
-        }
-
-        .btn-danger {
-            background: var(--danger);
-            color: white;
-        }
-
-        .btn-sm {
-            padding: 0.375rem 0.75rem;
-            font-size: 0.75rem;
-        }
-
-        /* ================ Form ================ */
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.375rem;
-        }
-
-        .form-group.full-width {
-            grid-column: 1 / -1;
-        }
-
-        .form-label {
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-        }
-
-        .form-control {
-            padding: 0.625rem 0.875rem;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            font-size: 0.875rem;
-            font-family: inherit;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        .form-control:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-        }
-
-        .form-control::placeholder {
-            color: var(--text-muted);
-        }
-
-        select.form-control {
-            cursor: pointer;
-        }
-
-        textarea.form-control {
-            resize: vertical;
-            min-height: 80px;
-        }
-
         /* ================ Filters ================ */
         .filters {
             display: flex;
@@ -572,7 +338,7 @@
             }
 
             .table th {
-                top: var(--header-height, 77px);
+                top: var(--admin-header-height, 65px);
             }
         }
 
@@ -800,211 +566,6 @@
             gap: 0.75rem;
         }
 
-        /* ================ Toast ================ */
-        .toast-container {
-            position: fixed;
-            /* 오른쪽 아래의 AI 비서 버튼(56px)이 알림의 버튼을 가리지 않도록 그 위에 띄운다 */
-            bottom: 5.75rem;
-            right: 1.5rem;
-            z-index: 2000;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .toast {
-            padding: 0.875rem 1.25rem;
-            border-radius: var(--radius);
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            box-shadow: var(--shadow-lg);
-            border: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            animation: slideIn 0.3s ease;
-        }
-
-        .toast.success {
-            border-left: 4px solid var(--success);
-        }
-
-        .toast.error {
-            border-left: 4px solid var(--danger);
-        }
-
-        .toast-action {
-            margin-left: 0.5rem;
-            padding: 0.25rem 0.625rem;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            background: var(--bg-secondary);
-            color: var(--primary);
-            font-family: inherit;
-            font-size: 0.8125rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .toast-action:hover {
-            background: var(--bg-tertiary);
-        }
-
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-
-        /* ================ Login Screen ================ */
-        .login-screen {
-            position: fixed;
-            inset: 0;
-            background: var(--bg-secondary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10000;
-        }
-
-        .login-screen.hidden {
-            display: none;
-        }
-
-        .login-box {
-            background: var(--bg-primary);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-lg);
-            border: 1px solid var(--border-color);
-            padding: 3rem;
-            text-align: center;
-            max-width: 400px;
-            width: 90%;
-        }
-
-        .login-box .logo {
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
-            justify-content: center;
-        }
-
-        .login-box .subtitle {
-            color: var(--text-muted);
-            font-size: 0.875rem;
-            margin-bottom: 2rem;
-        }
-
-        .login-box .divider {
-            display: flex;
-            align-items: center;
-            margin: 1.5rem 0;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-        }
-
-        .login-box .divider::before,
-        .login-box .divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border-color);
-        }
-
-        .login-box .divider::before { margin-right: 1rem; }
-        .login-box .divider::after { margin-left: 1rem; }
-
-        .btn-google {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-            width: 100%;
-            padding: 0.875rem 1.5rem;
-            background: var(--primary);
-            border: 1px solid var(--primary);
-            border-radius: var(--radius);
-            font-size: 0.9375rem;
-            font-weight: 600;
-            color: #fff;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .login-input {
-            width: 100%;
-            padding: 0.8rem 1rem;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            font-family: var(--font-primary);
-            font-size: 0.9375rem;
-        }
-
-        .login-input:focus {
-            outline: 2px solid var(--primary);
-            outline-offset: 1px;
-            border-color: var(--primary);
-        }
-
-        .btn-google:hover {
-            background: var(--bg-tertiary);
-            box-shadow: var(--shadow);
-        }
-
-        .btn-google svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .login-error {
-            margin-top: 1rem;
-            padding: 0.75rem;
-            background: rgba(239, 68, 68, 0.1);
-            border-radius: var(--radius);
-            color: var(--danger);
-            font-size: 0.875rem;
-            display: none;
-        }
-
-        .login-error.show {
-            display: block;
-        }
-
-        /* User info in header */
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .user-info img {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-        }
-
-        .user-info .user-name {
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-        }
-
-        .btn-logout {
-            padding: 0.5rem 1rem;
-            font-size: 0.75rem;
-            background: transparent;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            color: var(--text-secondary);
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-logout:hover {
-            background: var(--bg-tertiary);
-            color: var(--danger);
-            border-color: var(--danger);
-        }
-
         /* ================ Utilities ================ */
         .text-success { color: var(--success); }
         .text-warning { color: var(--warning); }
@@ -1092,60 +653,6 @@
 
             .filter-group.mobile-sort {
                 display: flex;
-            }
-
-            /* ---- 헤더: 메뉴 버튼으로 펼치는 패널 ---- */
-            .header {
-                padding: 0.75rem 1rem;
-            }
-
-            .logo {
-                font-size: 1.0625rem;
-                gap: 0.5rem;
-                white-space: nowrap;
-                min-width: 0;
-            }
-
-            .sync-status {
-                white-space: nowrap;
-            }
-
-            .menu-toggle {
-                display: flex;
-            }
-
-            .header-actions {
-                display: none;
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                flex-direction: column;
-                align-items: stretch;
-                gap: 0.5rem;
-                padding: 0.75rem 1rem 1rem;
-                background: var(--bg-primary);
-                border-bottom: 1px solid var(--border-color);
-                box-shadow: var(--shadow-lg);
-            }
-
-            .header-actions.open {
-                display: flex;
-            }
-
-            .header-actions .btn {
-                width: 100%;
-                min-height: 44px;
-            }
-
-            .header-actions .user-info {
-                justify-content: space-between;
-                padding-top: 0.75rem;
-                border-top: 1px solid var(--border-color);
-            }
-
-            .header-actions .btn-logout {
-                min-height: 40px;
             }
 
             /* ---- 강의 목록: 표 → 카드 ---- */
@@ -1276,20 +783,9 @@
             }
         }
 
-        /* 아주 좁은 화면: 연결 상태는 점만 남긴다 */
-        @media (max-width: 380px) {
-            .sync-status {
-                padding: 0.375rem;
-            }
-
-            .sync-status span {
-                display: none;
-            }
-        }
-
         /* ================ Print ================ */
         @media print {
-            .header, .section-header button, .actions, .modal-overlay, .toast-container {
+            .section-header button, .actions, .modal-overlay {
                 display: none !important;
             }
 
@@ -1306,69 +802,8 @@
         <div class="loading-spinner"></div>
     </div>
 
-    <!-- Login Screen -->
-    <div class="login-screen" id="loginScreen">
-        <div class="login-box">
-            <div class="logo">
-                <span>AI</span> Leadership Lab
-            </div>
-            <p class="subtitle">강의 이력 관리 시스템</p>
-
-            <form id="loginForm" onsubmit="signInCognito(event)" style="display:flex; flex-direction:column; gap:0.6rem;">
-                <input type="email" id="loginEmail" class="login-input" placeholder="이메일" required autocomplete="username">
-                <input type="password" id="loginPassword" class="login-input" placeholder="비밀번호" required autocomplete="current-password">
-                <input type="password" id="loginNewPassword" class="login-input" placeholder="새 비밀번호 설정 (10자 이상, 소문자·숫자 포함)" autocomplete="new-password" style="display:none;">
-                <button class="btn-google" id="loginBtn" type="submit">로그인</button>
-            </form>
-
-            <div class="login-error" id="loginError"></div>
-
-            <div class="divider">관리자 전용</div>
-            <p style="font-size: 0.75rem; color: var(--text-muted);">
-                허가된 관리자만 접근할 수 있습니다.
-            </p>
-        </div>
-    </div>
-
-    <!-- Main Content (hidden until logged in) -->
-    <div id="mainContent" style="display: none;">
-
-    <!-- Header -->
-    <header class="header">
-        <div class="header-content">
-            <a href="index.html" class="logo">
-                <span>AI</span> Leadership Lab
-                <div class="sync-status" id="syncStatus">
-                    <div class="sync-dot"></div>
-                    <span>연결 중...</span>
-                </div>
-            </a>
-            <button type="button" class="menu-toggle" id="menuToggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="headerActions">
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M3 5h14M3 10h14M3 15h14"/>
-                </svg>
-            </button>
-            <div class="header-actions" id="headerActions">
-                <a href="crm/" class="btn btn-secondary" style="text-decoration: none;">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 3h10v10H3zM7 7h2M7 10h4"/>
-                    </svg>
-                    CRM
-                </a>
-                <a href="crm/visitors.html" class="btn btn-secondary" style="text-decoration: none;">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M2 14V9M6 14V5M10 14V7M14 14V2"/>
-                    </svg>
-                    방문자
-                </a>
-                <div class="user-info" id="userInfo">
-                    <img id="userPhoto" src="" alt="User">
-                    <span class="user-name" id="userName"></span>
-                    <button class="btn-logout" onclick="signOutUser()">로그아웃</button>
-                </div>
-            </div>
-        </div>
-    </header>
+    <!-- 본문: 로그인된 뒤에만 보인다. 상단 메뉴와 로그인 화면은 /js/admin-shell.js가 그린다 -->
+    <div id="mainContent" class="admin-main">
 
     <div class="container">
         <!-- 요약 줄: 현재 필터에 걸린 강의 기준 -->
@@ -1616,196 +1051,17 @@
     <datalist id="dlContractor"></datalist>
     <datalist id="dlLocation"></datalist>
 
-    <!-- Toast Container -->
-    <div class="toast-container" id="toastContainer"></div>
-
     <script src="js/lecture-stats.js"></script>
 
     </div><!-- End of mainContent -->
 
-    <!-- AWS 인증·데이터 계층 (Cognito + API Gateway) -->
+    <!-- 데이터 계층. 로그인·토큰·API 호출은 공통 틀(/js/admin-shell.js)이 맡는다 -->
     <script>
-        // ================ AWS 설정 (Firebase → AWS 전환) ================
-        const API_URL = 'https://tnibst6km5.execute-api.ap-northeast-2.amazonaws.com/prod';
-        const COGNITO_URL = 'https://cognito-idp.ap-northeast-2.amazonaws.com/';
-        const COGNITO_CLIENT_ID = '7dpeoqp3n1870th6u6qbsj09mu';
-        const TOKEN_KEY = 'ailab_tokens';
-
         // Global state
         let lectures = [];
-        let currentUser = null;
 
-        // ================ Token Helpers ================
-        function saveTokens(t) { localStorage.setItem(TOKEN_KEY, JSON.stringify(t)); }
-        function loadTokens() { try { return JSON.parse(localStorage.getItem(TOKEN_KEY)); } catch (e) { return null; } }
-        function clearTokens() { localStorage.removeItem(TOKEN_KEY); }
-        function parseJwt(t) {
-            try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); }
-            catch (e) { return {}; }
-        }
-
-        async function cognito(target, body) {
-            const res = await fetch(COGNITO_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-amz-json-1.1',
-                    'X-Amz-Target': 'AWSCognitoIdentityProviderService.' + target
-                },
-                body: JSON.stringify(body)
-            });
-            const data = await res.json();
-            if (!res.ok) throw data;
-            return data;
-        }
-
-        async function refreshTokens() {
-            const t = loadTokens();
-            if (!t || !t.refreshToken) return false;
-            try {
-                const out = await cognito('InitiateAuth', {
-                    AuthFlow: 'REFRESH_TOKEN_AUTH',
-                    ClientId: COGNITO_CLIENT_ID,
-                    AuthParameters: { REFRESH_TOKEN: t.refreshToken }
-                });
-                const idToken = out.AuthenticationResult.IdToken;
-                saveTokens({ idToken: idToken, refreshToken: t.refreshToken, exp: parseJwt(idToken).exp });
-                return true;
-            } catch (e) {
-                clearTokens();
-                return false;
-            }
-        }
-
-        async function getIdToken() {
-            let t = loadTokens();
-            if (!t) return null;
-            if (t.exp && t.exp * 1000 < Date.now() + 60000) {
-                if (!await refreshTokens()) return null;
-                t = loadTokens();
-            }
-            return t.idToken;
-        }
-
-        // ================ API Helper ================
-        async function api(path, opts) {
-            opts = opts || {};
-            const token = await getIdToken();
-            if (!token) { handleSignedOut(); throw new Error('로그인이 필요합니다'); }
-            const res = await fetch(API_URL + path, Object.assign({}, opts, {
-                headers: Object.assign({
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + token
-                }, opts.headers || {})
-            }));
-            if (res.status === 401) {
-                if (await refreshTokens()) return api(path, opts);
-                handleSignedOut();
-                throw new Error('세션이 만료되었습니다');
-            }
-            if (!res.ok) throw new Error('API 오류 ' + res.status);
-            return res.json();
-        }
-
-        // ================ Authentication UI ================
-        function showLoginScreen() {
-            document.getElementById('loginScreen').classList.remove('hidden');
-            document.getElementById('mainContent').style.display = 'none';
-            document.getElementById('loadingOverlay').classList.add('hidden');
-        }
-
-        function hideLoginScreen() {
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('mainContent').style.display = 'block';
-        }
-
-        function showLoginError(message) {
-            const errorEl = document.getElementById('loginError');
-            errorEl.textContent = message;
-            errorEl.classList.add('show');
-        }
-
-        function hideLoginError() {
-            document.getElementById('loginError').classList.remove('show');
-        }
-
-        function updateUserUI(user) {
-            if (user) {
-                const photo = document.getElementById('userPhoto');
-                if (photo) photo.style.display = 'none';
-                document.getElementById('userName').textContent = user.email;
-            }
-            if (typeof syncHeaderHeight === 'function') syncHeaderHeight();
-        }
-
-        function handleSignedOut() {
-            currentUser = null;
-            lectures = [];
-            clearTokens();
-            showLoginScreen();
-        }
-
-        window.signInCognito = async function(e) {
-            e.preventDefault();
-            hideLoginError();
-            const btn = document.getElementById('loginBtn');
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
-            const newPwEl = document.getElementById('loginNewPassword');
-            btn.disabled = true;
-            try {
-                let out = await cognito('InitiateAuth', {
-                    AuthFlow: 'USER_PASSWORD_AUTH',
-                    ClientId: COGNITO_CLIENT_ID,
-                    AuthParameters: { USERNAME: email, PASSWORD: password }
-                });
-
-                // 첫 로그인: 새 비밀번호 설정 요구
-                if (out.ChallengeName === 'NEW_PASSWORD_REQUIRED') {
-                    if (newPwEl.style.display === 'none' || !newPwEl.value) {
-                        newPwEl.style.display = 'block';
-                        showLoginError('첫 로그인입니다. 새 비밀번호를 입력하고 다시 로그인을 누르세요.');
-                        return;
-                    }
-                    out = await cognito('RespondToAuthChallenge', {
-                        ClientId: COGNITO_CLIENT_ID,
-                        ChallengeName: 'NEW_PASSWORD_REQUIRED',
-                        Session: out.Session,
-                        ChallengeResponses: { USERNAME: email, NEW_PASSWORD: newPwEl.value }
-                    });
-                }
-
-                const idToken = out.AuthenticationResult.IdToken;
-                saveTokens({
-                    idToken: idToken,
-                    refreshToken: out.AuthenticationResult.RefreshToken,
-                    exp: parseJwt(idToken).exp
-                });
-                currentUser = { email: parseJwt(idToken).email || email };
-                newPwEl.style.display = 'none';
-                hideLoginScreen();
-                updateUserUI(currentUser);
-                await loadLectures();
-            } catch (err) {
-                console.error('Login error:', err);
-                const type = err.__type || '';
-                if (type.indexOf('NotAuthorized') !== -1) showLoginError('이메일 또는 비밀번호가 올바르지 않습니다.');
-                else if (type.indexOf('InvalidPassword') !== -1) showLoginError('비밀번호 정책에 맞지 않습니다. (10자 이상, 소문자·숫자 포함)');
-                else showLoginError('로그인 실패: ' + (err.message || type || '알 수 없는 오류'));
-            } finally {
-                btn.disabled = false;
-            }
-        };
-
-        window.signOutUser = function() {
-            handleSignedOut();
-            showToast('로그아웃되었습니다.', 'success');
-        };
-
-        // ================ Connection Status ================
-        function updateSyncStatus(status, message) {
-            const el = document.getElementById('syncStatus');
-            el.className = 'sync-status ' + status;
-            el.querySelector('span').textContent = message;
+        function api(path, opts) {
+            return AilabAdmin.api(path, opts);
         }
 
         // ================ Data Load ================
@@ -1813,7 +1069,6 @@
             try {
                 const out = await api('/lectures');
                 lectures = (out.items || []).sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
-                updateSyncStatus('connected', 'AWS 연결됨');
                 hideLoading();
                 updateYearFilter();
                 selectDefaultYear();
@@ -1821,7 +1076,6 @@
                 applyFilters();
             } catch (error) {
                 console.error('Load error:', error);
-                updateSyncStatus('error', '연결 오류');
                 hideLoading();
                 showToast('데이터 로드 오류: ' + error.message, 'error');
             }
@@ -1896,18 +1150,10 @@
         // ================ Expose to global ================
         window.getLectures = function() { return lectures; };
 
-        // ================ Initialize ================
-        (async function() {
-            const token = await getIdToken();
-            if (token) {
-                currentUser = { email: parseJwt(token).email };
-                hideLoginScreen();
-                updateUserUI(currentUser);
-                await loadLectures();
-            } else {
-                showLoginScreen();
-            }
-        })();
+        // 공통 틀은 defer라 이 스크립트보다 늦게 실행된다. 로그인된 뒤(다시 로그인한 뒤에도) 목록을 불러온다
+        document.addEventListener('DOMContentLoaded', function() {
+            AilabAdmin.ready(loadLectures);
+        });
     </script>
 
     <script>
@@ -1949,39 +1195,9 @@
 
 
 
-        // 알림. options.actionLabel을 주면 버튼이 붙고, 누르면 onAction을 호출한다. 닫는 함수를 돌려준다.
+        // 알림은 공통 틀이 그린다. options: { actionLabel, onAction, duration }. 닫는 함수를 돌려준다.
         function showToast(message, type = 'success', options = {}) {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
-            toast.innerHTML = `
-                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    ${type === 'success'
-                        ? '<path d="M20 6L9 17l-5-5"/>'
-                        : '<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>'}
-                </svg>
-                <span></span>
-            `;
-            toast.querySelector('span').textContent = message;
-
-            let timer = null;
-            const close = () => {
-                clearTimeout(timer);
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            };
-            if (options.actionLabel) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'toast-action';
-                button.textContent = options.actionLabel;
-                button.addEventListener('click', () => { close(); options.onAction(); });
-                toast.appendChild(button);
-            }
-            container.appendChild(toast);
-            timer = setTimeout(close, options.duration || 3000);
-            return close;
+            return AilabAdmin.toast(message, Object.assign({ type: type }, options));
         }
 
         // ================ Sorting & Filtering ================
@@ -2640,48 +1856,11 @@
             if (e.detail && e.detail.table === 'lectures') loadLectures();
         });
 
-        // 표 머리글 고정 위치 = 상단 메뉴 높이
-        function syncHeaderHeight() {
-            const header = document.querySelector('.header');
-            if (header) document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
-        }
-        window.addEventListener('resize', syncHeaderHeight);
-        window.addEventListener('ailab:data-changed', syncHeaderHeight);
-        syncHeaderHeight();
-
         // "더보기" 메뉴: 항목을 누르거나 바깥을 누르면 닫는다
         document.addEventListener('click', function(e) {
             const menu = document.getElementById('moreMenu');
             if (menu.open && (!menu.contains(e.target) || e.target.closest('.more-menu-list button'))) menu.open = false;
         });
-
-        // ================ 모바일 헤더 메뉴 ================
-        (function() {
-            const toggle = document.getElementById('menuToggle');
-            const panel = document.getElementById('headerActions');
-            if (!toggle || !panel) return;
-
-            function setOpen(open) {
-                panel.classList.toggle('open', open);
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
-            }
-
-            toggle.addEventListener('click', function(e) {
-                e.stopPropagation();
-                setOpen(!panel.classList.contains('open'));
-            });
-            // 메뉴 항목을 누르거나 바깥을 누르면 닫는다
-            panel.addEventListener('click', function(e) {
-                if (e.target.closest('a, button')) setOpen(false);
-            });
-            document.addEventListener('click', function(e) {
-                if (!panel.contains(e.target)) setOpen(false);
-            });
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') setOpen(false);
-            });
-        })();
     </script>
 
     <!-- AI 비서 패널 -->
