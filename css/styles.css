@@ -233,16 +233,19 @@ a.sr-only:focus {
   top: 0;
   left: 0;
   right: 0;
-  background: rgba(8, 9, 26, 0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  /* 맨 위에서는 투명 — 첫 화면 영상이 화면 끝(y=0)까지 닿는다. 스크롤하면 .scrolled로 분리 */
+  background: transparent;
   z-index: 1000;
-  transition: background 0.3s ease, box-shadow 0.3s ease;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
+  transition: background 0.24s ease-out, box-shadow 0.24s ease-out, border-color 0.24s ease-out;
+  border-bottom: 1px solid transparent;
 }
 
-.navbar.scrolled {
+/* 스크롤했거나 모바일 메뉴가 열렸을 때: 본문과 겹치지 않도록 어두운 면으로 분리 */
+.navbar.scrolled,
+body.menu-open .navbar {
   background: rgba(8, 9, 26, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 2px 24px rgba(0,0,0,0.4);
   border-bottom-color: rgba(255,255,255,0.08);
 }
@@ -251,7 +254,7 @@ a.sr-only:focus {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: var(--spacing-md) 0;
+  padding: 0.75rem 0;
 }
 
 .nav-logo {
@@ -450,13 +453,14 @@ a.sr-only:focus {
 }
 
 .hero-title {
-  font-size: clamp(2.2rem, 4vw + 0.5rem, 4.0rem);
+  /* 가장 긴 줄이 강연자(화면 가운데)에 닿지 않는 크기까지만 */
+  font-size: clamp(2.2rem, 4.6vw + 0.5rem, 4.75rem);
   font-weight: 900;
-  line-height: 1.12;
+  line-height: 1.1;
   margin-bottom: var(--spacing-lg);
   color: #ffffff;
   text-shadow: none;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
@@ -529,63 +533,6 @@ a.sr-only:focus {
 }
 .hero-badge-award .live-dot { display: none; }
 
-/* Hero stats — 실적 요약 바 */
-.hero-stats {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: var(--spacing-lg);
-}
-
-.hero-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  color: #b0b8c8;
-  text-decoration: none;
-  font-size: 0.95rem;
-  transition: color 0.2s ease;
-}
-
-.hero-stat-num {
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  transition: color 0.2s ease;
-}
-
-a.hero-stat:hover,
-a.hero-stat:focus-visible {
-  color: #d7deeb;
-}
-
-a.hero-stat:hover .hero-stat-num,
-a.hero-stat:focus-visible .hero-stat-num {
-  color: #5b8bff;
-}
-
-.hero-stat-divider {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.35);
-  flex-shrink: 0;
-}
-
-@media (max-width: 640px) {
-  .hero-stat-divider {
-    display: none;
-  }
-
-  .hero-stats {
-    gap: 10px 20px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .live-dot {
     animation: none;
@@ -597,7 +544,7 @@ a.hero-stat:focus-visible .hero-stat-num {
   text-align: left;
   margin: 0;
   /* 좌측 정렬 콘텐츠 폭 제한 → 우측에 배경 영상이 드러남 */
-  max-width: 640px;
+  max-width: 720px;
 }
 
 .hero-grid {
@@ -607,10 +554,6 @@ a.hero-stat:focus-visible .hero-stat-num {
 }
 
 .hero-split .hero-actions {
-  justify-content: flex-start;
-}
-
-.hero-split .hero-stats {
   justify-content: flex-start;
 }
 
@@ -628,10 +571,6 @@ a.hero-stat:focus-visible .hero-stat-num {
   }
 
   .hero-split .hero-actions {
-    justify-content: center;
-  }
-
-  .hero-split .hero-stats {
     justify-content: center;
   }
 }
@@ -779,69 +718,6 @@ a.hero-stat:focus-visible .hero-stat-num {
   display: block;
   font-size: var(--font-size-sm);
   color: rgba(255, 255, 255, 0.8);
-}
-
-/* ================ Scroll Indicator ================ */
-.scroll-indicator {
-  position: absolute;
-  bottom: var(--spacing-xl);
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
-  animation: bounce 2s infinite;
-}
-
-.scroll-text {
-  display: block;
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: rgba(255, 255, 255, 0.6);
-  margin-bottom: var(--spacing-xs);
-}
-
-.scroll-icon {
-  width: 30px;
-  height: 50px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 25px;
-  position: relative;
-  margin: 0 auto;
-}
-
-.scroll-dot {
-  width: 6px;
-  height: 6px;
-  background: white;
-  border-radius: 50%;
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  animation: scroll-dot 2s infinite;
-}
-
-@keyframes bounce {
-  0%, 20%, 50%, 80%, 100% {
-    transform: translateX(-50%) translateY(0);
-  }
-  40% {
-    transform: translateX(-50%) translateY(-10px);
-  }
-  60% {
-    transform: translateX(-50%) translateY(-5px);
-  }
-}
-
-@keyframes scroll-dot {
-  0% {
-    top: 10px;
-    opacity: 1;
-  }
-  100% {
-    top: 30px;
-    opacity: 0;
-  }
 }
 
 /* ================ Sections ================ */
@@ -3588,10 +3464,10 @@ a.hero-stat:focus-visible .hero-stat-num {
   .nav-menu,
   .nav-menu.nav-pill {
     position: fixed;
-    top: 70px;
+    top: 65px; /* 상단바 높이(64px + 테두리 1px)와 맞춤 */
     left: 0;
     width: 100%;
-    height: calc(100vh - 70px);
+    height: calc(100vh - 65px);
     background: #08091a;
     backdrop-filter: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -3653,15 +3529,17 @@ a.hero-stat:focus-visible .hero-stat-num {
   .nav-toggle {
     display: flex;
     z-index: 1001;
+    margin-left: auto; /* 로고 옆이 아니라 오른쪽 끝에 둔다 */
   }
 
   .hero-title {
-    font-size: clamp(2rem, 8vw, 2.5rem);
+    font-size: clamp(1.9rem, 8.6vw, 2.5rem);
   }
 
   .hero-description {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-base);
   }
+
 
   .hero-actions {
     flex-direction: column;
@@ -3773,10 +3651,7 @@ a.hero-stat:focus-visible .hero-stat-num {
 }
 
 @media (max-width: 480px) {
-  .hero-title {
-    font-size: clamp(1.75rem, 7vw, 2rem);
-  }
-  
+
   .section-title {
     font-size: clamp(1.5rem, 5vw, 1.75rem);
   }
@@ -3789,8 +3664,7 @@ a.hero-stat:focus-visible .hero-stat-num {
 /* ================ Print Styles ================ */
 @media print {
   .navbar,
-  .back-to-top,
-  .scroll-indicator {
+  .back-to-top {
     display: none;
   }
   
@@ -3827,11 +3701,6 @@ a.hero-stat:focus-visible .hero-stat-num {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .scroll-indicator,
-  .scroll-dot {
-    animation: none !important;
   }
 
 }
@@ -4333,11 +4202,6 @@ a.hero-stat:focus-visible .hero-stat-num {
   }
 }
 
-/* 모바일: 콘텐츠가 짧아 스크롤 인디케이터가 CTA와 겹치므로 숨김 */
-@media (max-width: 640px) {
-  .scroll-indicator { display: none; }
-}
-
 /* ── Hero 배경 영상 (글로우 오브 대체) ── */
 .hero-video-bg {
   position: absolute;
@@ -4366,6 +4230,42 @@ a.hero-stat:focus-visible .hero-stat-num {
       rgba(6, 8, 22, 0.85) 0%,
       rgba(6, 8, 22, 0.25) 45%,
       rgba(6, 8, 22, 0.45) 100%);
+}
+
+@media (max-width: 1024px) {
+  /* 모바일·태블릿 첫 화면(글 가운데 정렬 구간): 강연 사진을 위에, 글을 아래에 둔다 — 글이 강연자를 덮지 않게 */
+  .hero {
+    display: block;
+    min-height: 0;
+    padding: 0 0 var(--spacing-2xl);
+  }
+
+  .hero-video-bg {
+    position: relative;
+    inset: auto;
+    height: 46vh;
+    height: 46svh;
+    min-height: 300px;
+    max-height: 440px;
+  }
+
+  /* 강연자와 책이 함께 보이는 구간. 세로는 머리가 상단바에 가리지 않게 위쪽 기준 */
+  .hero-bg-video {
+    object-position: 68% 12%;
+  }
+
+  /* 위는 상단바 글자가 읽히게 살짝, 아래는 배경색으로 자연스럽게 이어지게 */
+  .hero-video-overlay {
+    background: linear-gradient(180deg,
+      rgba(6, 8, 22, 0.72) 0%,
+      rgba(6, 8, 22, 0) 30%,
+      rgba(6, 8, 22, 0) 62%,
+      #08091a 100%);
+  }
+
+  .hero > .container {
+    margin-top: -1rem;
+  }
 }
 
 
@@ -4933,67 +4833,6 @@ a.hero-stat:focus-visible .hero-stat-num {
 }
 
 .closing-tel:hover { color: #fff; }
-
-/* ============================================================
-   ⑦ 섹션 Dot Indicator
-   ============================================================ */
-.section-dots {
-  position: fixed;
-  right: 1.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  z-index: 900;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-
-.section-dots.visible { opacity: 1; }
-
-.section-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.25);
-  border: 1.5px solid rgba(255,255,255,0.35);
-  transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
-  cursor: pointer;
-}
-
-.section-dot:hover,
-.section-dot.active {
-  background: #5b8bff;
-  border-color: #5b8bff;
-  transform: scale(1.4);
-}
-
-/* tooltip */
-.section-dot::after {
-  content: attr(data-label);
-  position: absolute;
-  right: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(15,20,40,0.9);
-  color: #fff;
-  font-size: 0.72rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-  backdrop-filter: blur(8px);
-}
-
-.section-dot:hover::after { opacity: 1; }
-
-@media (max-width: 768px) {
-  .section-dots { display: none; }
-}
 
 /* ============================================================
    ★ 프로젝트 레퍼런스 섹션 (글라스 쇼케이스)

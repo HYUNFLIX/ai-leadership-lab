@@ -91,7 +91,7 @@
     <script>emailjs.init('_Q9n12E8k-YEgQ2J0');</script>
 
     <!-- Custom CSS (blocking — critical) -->
-    <link rel="stylesheet" href="css/styles.css?v=20260827">
+    <link rel="stylesheet" href="css/styles.css?v=20261204">
 
     <!-- Pretendard font — async (non-blocking) -->
     <link rel="preload" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" as="style"
@@ -153,7 +153,7 @@
                     <div class="hero-content">
                         <a class="hero-badge hero-badge-live animate-fade-in" id="heroBadge" href="#projects" aria-label="올해 강의 실적 보기">
                             <span class="live-dot" aria-hidden="true"></span>
-                            <span id="heroBadgeText">2026년 올해만 85회 출강</span>
+                            <span id="heroBadgeText">2026년 올해만 153회 출강</span>
                         </a>
                         <h1 id="hero-title" class="hero-title animate-slide-up">
                             AI가 아니라<br>
@@ -169,37 +169,8 @@
                             <a href="#contact" class="btn btn-primary">
                                 <span>강의 문의하기 »</span>
                             </a>
-                            <a href="#director" class="btn btn-secondary">
-                                <span>연구소장 소개</span>
-                            </a>
-                        </div>
-
-                        <div class="hero-stats animate-fade-in-delay" aria-label="교육 실적 요약">
-                            <a href="#projects" class="hero-stat" aria-label="올해 강의 실적 전체 보기">
-                                <span class="hero-stat-label" id="heroStatYearLabel">올해 강의</span>
-                                <span class="hero-stat-num"><span data-hero-count id="heroStatYear">85</span>회</span>
-                            </a>
-                            <span class="hero-stat-divider" aria-hidden="true"></span>
-                            <a href="#projects" class="hero-stat" aria-label="출강 기업·기관 실적 전체 보기">
-                                <span class="hero-stat-label">출강 기업·기관</span>
-                                <span class="hero-stat-num"><span data-hero-count id="heroStatClients">60</span>곳</span>
-                            </a>
-                            <span class="hero-stat-divider" aria-hidden="true"></span>
-                            <span class="hero-stat">
-                                <span class="hero-stat-label">교육 수료생</span>
-                                <span class="hero-stat-num"><span data-hero-count id="heroStatGrads">6,000</span>+</span>
-                            </span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-
-            <!-- Scroll Indicator -->
-            <div class="scroll-indicator" aria-hidden="true">
-                <span class="scroll-text">Scroll</span>
-                <div class="scroll-icon">
-                    <div class="scroll-dot"></div>
                 </div>
             </div>
         </section>
@@ -1023,19 +994,6 @@
         </div>
     </footer>
 
-    <!-- ⑦ Section Dot Indicator -->
-    <nav class="section-dots" aria-label="섹션 이동" id="sectionDots">
-        <a class="section-dot" href="#hero"     data-label="홈"       aria-label="홈으로 이동"></a>
-        <a class="section-dot" href="#about"    data-label="소개"     aria-label="연구소 소개로 이동"></a>
-        <a class="section-dot" href="#director" data-label="소장"     aria-label="연구소장으로 이동"></a>
-        <a class="section-dot" href="#services" data-label="강의"     aria-label="강의 분야로 이동"></a>
-        <a class="section-dot" href="#works"    data-label="프로젝트" aria-label="프로젝트로 이동"></a>
-        <a class="section-dot" href="#publications" data-label="저서" aria-label="저서로 이동"></a>
-        <a class="section-dot" href="#media"    data-label="콘텐츠"   aria-label="강의·콘텐츠로 이동"></a>
-        <a class="section-dot" href="#projects" data-label="실적"     aria-label="강의 실적으로 이동"></a>
-        <a class="section-dot" href="#contact"  data-label="문의"     aria-label="문의하기로 이동"></a>
-    </nav>
-
     <!-- Back to Top Button -->
     <button id="backToTop" class="back-to-top" aria-label="맨 위로 이동">
         <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1057,7 +1015,7 @@
     </div>
 
     <!-- Scripts -->
-    <script src="js/main.js?v=20260827a" defer></script>
+    <script src="js/main.js?v=20261204" defer></script>
 
     <!-- Contact Form (독립 스크립트 — DOM 준비 후 즉시 실행) -->
     <script>
@@ -1253,7 +1211,7 @@
         let lecturesLoaded = false;
         const LECTURES_API = 'https://tnibst6km5.execute-api.ap-northeast-2.amazonaws.com/prod/public/lectures';
 
-        // 페이지당 1회만 fetch — 히어로 스탯과 #projects 로더가 공유
+        // 페이지당 1회만 fetch — 히어로 배지와 #projects 로더가 공유
         let lecturesDataPromise = null;
         function fetchLectures() {
             if (!lecturesDataPromise) {
@@ -1267,7 +1225,7 @@
             return lecturesDataPromise;
         }
 
-        // ===== 히어로 라이브 배지 + 스탯 바 =====
+        // ===== 히어로 라이브 배지 =====
         (function initHeroStats() {
             const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -1282,57 +1240,21 @@
                 }
             }
 
-            function animateNum(el, target) {
-                const from = parseInt(el.textContent.replace(/[^0-9]/g, ''), 10) || 0;
-                if (reduceMotion || from === target) {
-                    el.textContent = target.toLocaleString();
-                    return;
-                }
-                const duration = 1200;
-                const start = performance.now();
-                function tick(now) {
-                    const progress = Math.min((now - start) / duration, 1);
-                    const eased = 1 - (1 - progress) * (1 - progress);
-                    el.textContent = Math.round(from + (target - from) * eased).toLocaleString();
-                    if (progress < 1) requestAnimationFrame(tick);
-                }
-                requestAnimationFrame(tick);
-            }
-
-            // 정적 기본값으로 먼저 카운트업 (API 실패 시에도 그대로 유지)
-            document.querySelectorAll('[data-hero-count]').forEach(el => {
-                const target = parseInt(el.textContent.replace(/[^0-9]/g, ''), 10) || 0;
-                el.textContent = '0';
-                animateNum(el, target);
-            });
-
             fetchLectures().then(items => {
                 const year = new Date().getFullYear();
                 const yearCount = items.filter(i => (i.date || '').startsWith(String(year))).length;
-                const clientCount = new Set(
-                    items.map(i => (i.client || '').trim()).filter(Boolean)
-                ).size;
-
                 const badgeEl = document.getElementById('heroBadgeText');
-                const yearNumEl = document.getElementById('heroStatYear');
-                const yearLabelEl = document.getElementById('heroStatYearLabel');
-                const clientsEl = document.getElementById('heroStatClients');
 
                 // 연초 보정: 올해 건수가 적으면 "최근 12개월"로 전환
                 if (yearCount >= 20) {
                     if (badgeEl) setHeroLiveText(year + '년 올해만 ' + yearCount + '회 출강');
-                    if (yearLabelEl) yearLabelEl.textContent = '올해 강의';
-                    if (yearNumEl) animateNum(yearNumEl, yearCount);
                 } else {
                     const cutoff = new Date();
                     cutoff.setFullYear(cutoff.getFullYear() - 1);
                     const cutoffStr = cutoff.toISOString().slice(0, 10);
                     const recentCount = items.filter(i => (i.date || '') >= cutoffStr).length;
                     if (badgeEl) setHeroLiveText('최근 12개월 ' + recentCount + '회 출강');
-                    if (yearLabelEl) yearLabelEl.textContent = '최근 12개월 강의';
-                    if (yearNumEl) animateNum(yearNumEl, recentCount);
                 }
-                if (clientsEl && clientCount > 0) animateNum(clientsEl, clientCount);
             }).catch(() => { /* 정적 숫자 유지 */ });
 
             // ===== 배지 로테이션: 라이브 실적 ↔ 세종도서 선정 (타자기 효과) =====

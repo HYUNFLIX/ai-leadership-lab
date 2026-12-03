@@ -330,18 +330,10 @@
   }
 
   // ================ Active Section Detection ================
-  // ① Scroll Spy — nav 링크 + dot indicator 동기화
+  // ① Scroll Spy — nav 링크 active 동기화
   function initActiveSectionDetection() {
     const sections = document.querySelectorAll('section[id]');
     const navLinks = document.querySelectorAll('.nav-link');
-    const dots     = document.querySelectorAll('.section-dot');
-    const dotsNav  = document.getElementById('sectionDots');
-
-    // dot indicator: 스크롤 300px 이상이면 표시
-    window.addEventListener('scroll', () => {
-      if (dotsNav) dotsNav.classList.toggle('visible', window.pageYOffset > 300);
-    }, { passive: true });
-
     const sectionObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
@@ -352,10 +344,6 @@
           link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
         });
 
-        // dot indicator active
-        dots.forEach(dot => {
-          dot.classList.toggle('active', dot.getAttribute('href') === `#${id}`);
-        });
       });
     }, { rootMargin: '-40% 0% -40% 0%', threshold: 0 });
 
