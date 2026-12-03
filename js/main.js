@@ -136,11 +136,24 @@
   function initBackToTop() {
     if (!elements.backToTop) return;
 
+    // 좁은 화면에서는 버튼이 본문을 가리므로, 위로 스크롤하는 동안에만 보여 준다
+    const narrow = window.matchMedia('(max-width: 768px)');
     let _bttTicking = false;
+    let _bttLastY = window.pageYOffset;
     window.addEventListener('scroll', () => {
       if (!_bttTicking) {
         window.requestAnimationFrame(() => {
-          elements.backToTop.classList.toggle('visible', window.pageYOffset > config.scrollThreshold);
+          const y = window.pageYOffset;
+          const goingUp = y < _bttLastY;
+          const past = y > config.scrollThreshold;
+          if (!narrow.matches) {
+            elements.backToTop.classList.toggle('visible', past);
+          } else if (!past || y > _bttLastY) {
+            elements.backToTop.classList.remove('visible');
+          } else if (goingUp) {
+            elements.backToTop.classList.add('visible');
+          }
+          _bttLastY = y;
           _bttTicking = false;
         });
         _bttTicking = true;
