@@ -51,3 +51,44 @@ test('suggestions: 많이 쓴 순, 같으면 가나다순, 빈 값 제외, 앞�
   assert.deepEqual(suggestions(L, 'client', 1), ['가나전자']);
   assert.deepEqual(suggestions(L, 'contractor'), []);
 });
+
+// ───────── 금액 입력: 자릿점과 한글 표기 ─────────
+const { parseAmount, formatAmount, koreanAmount } = createRequire(import.meta.url)('../lecture-stats.js');
+
+test('parseAmount: 숫자만 남겨 정수로 읽는다', () => {
+  assert.equal(parseAmount('1,654,602'), 1654602);
+  assert.equal(parseAmount('1654602'), 1654602);
+  assert.equal(parseAmount(' 2,000,000원 '), 2000000);
+  assert.equal(parseAmount('007'), 7);
+  assert.equal(parseAmount(''), 0);
+  assert.equal(parseAmount('abc'), 0);
+  assert.equal(parseAmount(undefined), 0);
+  assert.equal(parseAmount(1500000), 1500000);
+});
+
+test('formatAmount: 세 자리마다 쉼표, 0과 빈 값은 빈 글자', () => {
+  assert.equal(formatAmount(1654602), '1,654,602');
+  assert.equal(formatAmount(1000), '1,000');
+  assert.equal(formatAmount(999), '999');
+  assert.equal(formatAmount(1234567890), '1,234,567,890');
+  assert.equal(formatAmount(0), '');
+  assert.equal(formatAmount(undefined), '');
+  assert.equal(formatAmount(''), '');
+});
+
+test('koreanAmount: 금액을 한글로 읽는다', () => {
+  assert.equal(koreanAmount(1654602), '백육십오만 사천육백이 원');
+  assert.equal(koreanAmount(1600000), '백육십만 원');
+  assert.equal(koreanAmount(2000000), '이백만 원');
+  assert.equal(koreanAmount(15000000), '천오백만 원');
+  assert.equal(koreanAmount(10000), '만 원');
+  assert.equal(koreanAmount(110000), '십일만 원');
+  assert.equal(koreanAmount(100000000), '일억 원');
+  assert.equal(koreanAmount(123456789), '일억 이천삼백사십오만 육천칠백팔십구 원');
+  assert.equal(koreanAmount(100000001), '일억 일 원');
+  assert.equal(koreanAmount(1000), '천 원');
+  assert.equal(koreanAmount(11), '십일 원');
+  assert.equal(koreanAmount(5), '오 원');
+  assert.equal(koreanAmount(0), '');
+  assert.equal(koreanAmount(undefined), '');
+});

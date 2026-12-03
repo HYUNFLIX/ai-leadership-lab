@@ -497,6 +497,14 @@
             font-size: 0.875rem;
         }
 
+        /* 금액 칸 아래의 한글 금액. 비어 있어도 자리를 잡아 두어 입력 중에 창 높이가 바뀌지 않게 한다 */
+        .amount-hint {
+            min-height: 1.125rem;
+            font-size: 0.75rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
         /* ================ Modal ================ */
         .modal-overlay {
             display: none;
@@ -1008,8 +1016,9 @@
                         <input type="text" class="form-control" id="editLocation" list="dlLocation" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">강의료 (원)</label>
-                        <input type="number" class="form-control" id="editFee" min="0" step="10000">
+                        <label class="form-label" for="editFee">강의료 (원)</label>
+                        <input type="text" inputmode="numeric" autocomplete="off" class="form-control" id="editFee" placeholder="예: 1,500,000" aria-describedby="editFeeHint">
+                        <span class="amount-hint" id="editFeeHint"></span>
                     </div>
                     <div class="form-group">
                         <label class="form-label">세금공제</label>
@@ -1021,8 +1030,9 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">실지급액</label>
-                        <input type="number" class="form-control" id="editNetPayment" min="0" step="1" placeholder="자동계산 또는 직접입력" style="font-weight: 600; color: var(--success);">
+                        <label class="form-label" for="editNetPayment">실지급액</label>
+                        <input type="text" inputmode="numeric" autocomplete="off" class="form-control" id="editNetPayment" placeholder="자동계산 또는 직접입력" aria-describedby="editNetPaymentHint" style="font-weight: 600; color: var(--success);">
+                        <span class="amount-hint" id="editNetPaymentHint"></span>
                     </div>
                     <div class="form-group">
                         <label class="form-label">입금 여부</label>
@@ -1051,7 +1061,7 @@
     <datalist id="dlContractor"></datalist>
     <datalist id="dlLocation"></datalist>
 
-    <script src="js/lecture-stats.js"></script>
+    <script src="js/lecture-stats.js?v=2"></script>
 
     </div><!-- End of mainContent -->
 
@@ -1174,17 +1184,52 @@
             }
         }
 
+        // ---- 금액 칸(강의료·실지급액): 세 자리마다 쉼표를 찍고 아래에 한글 금액을 보여준다 ----
+        // 칸의 글자에서 숫자만 읽는다. 원 단위까지 그대로 받는다(만 원 단위 제한 없음)
+        function amountOf(id) {
+            return LectureStats.parseAmount(document.getElementById(id).value);
+        }
+
+        function showAmountHint(id) {
+            document.getElementById(id + 'Hint').textContent = LectureStats.koreanAmount(amountOf(id));
+        }
+
+        function setAmount(id, amount) {
+            document.getElementById(id).value = LectureStats.formatAmount(amount);
+            showAmountHint(id);
+        }
+
+        // 입력 중: 쉼표를 다시 찍되, 커서는 방금 그 숫자 뒤에 남긴다
+        function reformatAmountInput(input) {
+            const digitsBefore = input.value.slice(0, input.selectionStart).replace(/\D/g, '').length;
+            const formatted = LectureStats.formatAmount(LectureStats.parseAmount(input.value));
+            input.value = formatted;
+            let pos = 0;
+            for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) {
+                if (/\d/.test(formatted[pos])) seen++;
+            }
+            input.setSelectionRange(pos, pos);
+            showAmountHint(input.id);
+        }
+
         function updateNetPaymentDisplay(feeId, taxId, displayId) {
-            const fee = parseInt(document.getElementById(feeId).value) || 0;
             const tax = document.getElementById(taxId).value;
-            const netPayment = calculateNetPayment(fee, tax);
-            document.getElementById(displayId).value = netPayment || '';
+            setAmount(displayId, calculateNetPayment(amountOf(feeId), tax));
         }
 
         // Add event listeners for auto-calculation
         document.addEventListener('DOMContentLoaded', function() {
             // Edit form
-            document.getElementById('editFee').addEventListener('input', () => updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment'));
+            ['editFee', 'editNetPayment'].forEach((id) => {
+                const input = document.getElementById(id);
+                const onInput = (e) => {
+                    if (e.isComposing) return;   // 한글 조합 중에는 건드리지 않고, 조합이 끝나면 정리한다
+                    reformatAmountInput(input);
+                    if (id === 'editFee') updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment');
+                };
+                input.addEventListener('input', onInput);
+                input.addEventListener('compositionend', onInput);
+            });
             document.getElementById('editTaxDeduction').addEventListener('change', () => updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment'));
         });
 
@@ -1549,11 +1594,11 @@
             document.getElementById('editAudience').value = lecture.audience || '';
             document.getElementById('editContractor').value = lecture.contractor || '';
             document.getElementById('editLocation').value = lecture.location || '';
-            document.getElementById('editFee').value = lecture.fee || '';
+            setAmount('editFee', lecture.fee);
             document.getElementById('editTaxDeduction').value = lecture.taxDeduction || 'none';
             document.getElementById('editPaymentStatus').value = lecture.paymentStatus || 'pending';
             document.getElementById('editNotes').value = lecture.notes || '';
-            if (lecture.netPayment) document.getElementById('editNetPayment').value = lecture.netPayment;
+            if (lecture.netPayment) setAmount('editNetPayment', lecture.netPayment);
             else updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment');
         }
 
@@ -1595,9 +1640,9 @@
             if (!form.reportValidity()) return;
             const id = document.getElementById('editId').value;
 
-            const fee = parseInt(document.getElementById('editFee').value) || 0;
+            const fee = amountOf('editFee');
             const taxDeduction = document.getElementById('editTaxDeduction').value;
-            const manualNetPayment = parseInt(document.getElementById('editNetPayment').value);
+            const manualNetPayment = amountOf('editNetPayment');
             const netPayment = manualNetPayment || calculateNetPayment(fee, taxDeduction);
 
             const lectureData = {

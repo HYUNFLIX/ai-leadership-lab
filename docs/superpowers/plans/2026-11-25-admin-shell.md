@@ -2213,7 +2213,7 @@ const setFilter = (page, id, value) => page.evaluate((i, v) => { const el = docu
   await page.type('#editClient', '새회사');
   await page.type('#editFee', '2000000');
   await page.select('#editTaxDeduction', '3.3');
-  check('실지급액 자동 계산', await page.evaluate(() => document.getElementById('editNetPayment').value) === '1934000');
+  check('실지급액 자동 계산', await page.evaluate(() => document.getElementById('editNetPayment').value) === '1,934,000');
   await page.click('#saveEditBtn');
   await wait(800);
   check('등록: POST 본문', calls.length === 1 && calls[0].m === 'POST' && calls[0].body.name === '팀장 과정' && calls[0].body.client === '새회사' && calls[0].body.netPayment === 1934000 && calls[0].body.paymentStatus === 'pending' && !('id' in calls[0].body), calls[0]);

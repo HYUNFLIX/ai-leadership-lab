@@ -63,7 +63,48 @@
       .slice(0, limit || 50);
   }
 
-  var api = { netPaymentOf: netPaymentOf, isOutstanding: isOutstanding, summarize: summarize, monthlyTotals: monthlyTotals, suggestions: suggestions };
+  // ── 금액 입력칸: 자릿점과 한글 표기 ──
+
+  // 입력칸의 글자("1,654,602", "200만원" 등)에서 숫자만 남겨 정수로 읽는다. 숫자가 없으면 0
+  function parseAmount(text) {
+    var digits = String(text === null || text === undefined ? '' : text).replace(/\D/g, '');
+    return digits ? parseInt(digits, 10) : 0;
+  }
+
+  // 세 자리마다 쉼표. 0이나 빈 값은 빈 글자(입력칸을 비워 둔다)
+  function formatAmount(amount) {
+    var n = Math.floor(Number(amount) || 0);
+    return n > 0 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+  }
+
+  var KO_DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  var KO_SMALL = ['천', '백', '십', ''];
+  var KO_LARGE = ['', '만', '억', '조', '경'];
+
+  // 금액을 한글로 읽는다: 1654602 → "백육십오만 사천육백이 원". 0이나 빈 값은 빈 글자.
+  // 읽는 방식대로 십·백·천 앞의 "일"은 뺀다(만 원 → "만 원", 1억은 "일억").
+  function koreanAmount(amount) {
+    var n = Math.floor(Number(amount) || 0);
+    if (n <= 0) return '';
+    var parts = [];
+    for (var unit = 0; n > 0 && unit < KO_LARGE.length; unit++) {
+      var group = n % 10000;
+      n = Math.floor(n / 10000);
+      if (!group) continue;
+      var padded = ('000' + group).slice(-4);
+      var text = '';
+      for (var i = 0; i < 4; i++) {
+        var d = Number(padded[i]);
+        if (!d) continue;
+        text += (d === 1 && i < 3 ? '' : KO_DIGITS[d]) + KO_SMALL[i];
+      }
+      parts.unshift(group === 1 && unit === 1 ? '만' : text + KO_LARGE[unit]);
+    }
+    return parts.join(' ') + ' 원';
+  }
+
+  var api = { netPaymentOf: netPaymentOf, isOutstanding: isOutstanding, summarize: summarize, monthlyTotals: monthlyTotals, suggestions: suggestions,
+    parseAmount: parseAmount, formatAmount: formatAmount, koreanAmount: koreanAmount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LectureStats = api;
 })(typeof window !== 'undefined' ? window : this);
