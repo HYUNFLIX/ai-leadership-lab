@@ -32,7 +32,7 @@
   --spacing-3xl: 6rem;
   
   /* Typography */
-  --font-primary: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-primary: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-size-xs: 0.875rem; /* 14px보다 작은 글자는 쓰지 않는다 */
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -4873,4 +4873,304 @@ picture.works-phone { display: block; }
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+
+/* ============================================================
+   구성 개편 (2026-12): 고객사 한 줄, 실적 숫자 띠, 섹션 순서,
+   문의 2단, 모바일 프로젝트 옆으로 넘기기
+   ============================================================ */
+
+/* --- 첫 화면(데스크톱): 글자가 있는 왼쪽만 어둡게, 강연자가 있는 오른쪽은 밝게.
+       높이를 조금 줄여 아래 고객사 한 줄이 첫 화면 끝에 걸쳐 보이게 한다 --- */
+@media (min-width: 1025px) {
+  .hero {
+    min-height: calc(100vh - 5.5rem);
+    min-height: calc(100svh - 5.5rem);
+  }
+  .hero-video-overlay {
+    background:
+      linear-gradient(90deg,
+        rgba(6, 8, 22, 0.96) 0%,
+        rgba(6, 8, 22, 0.86) 32%,
+        rgba(6, 8, 22, 0.52) 48%,
+        rgba(6, 8, 22, 0.22) 62%,
+        rgba(6, 8, 22, 0.14) 100%),
+      linear-gradient(0deg,
+        #08091a 0%,
+        rgba(6, 8, 22, 0) 24%,
+        rgba(6, 8, 22, 0) 76%,
+        rgba(6, 8, 22, 0.55) 100%);
+  }
+}
+
+/* --- 주요 출강 기업 한 줄 --- */
+.clients-strip {
+  background: #08091a;
+  padding: 1.5rem 0 2.25rem;
+}
+
+.clients-strip .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.clients-strip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.clients-strip-list li {
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.74);
+  white-space: nowrap;
+}
+
+.clients-strip-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #a5b4fc;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease-out;
+}
+
+.clients-strip-more:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .clients-strip {
+    padding: 0.5rem 0 2rem;
+  }
+  .clients-strip-list {
+    gap: 0.4rem 1.1rem;
+  }
+}
+
+/* --- 실적 숫자 띠: 강의 현장 사진 아래쪽에 숫자만 --- */
+.about-band .about-inner {
+  padding: clamp(18rem, 30vw, 27rem) 2rem 2.5rem;
+}
+
+/* 사진을 아래쪽 기준으로 맞춰 강연자의 머리부터 펼친 두 팔까지 보이게 한다 */
+.about-band .about-photo-img {
+  object-position: center 75%;
+}
+
+.about-band .about-photo-overlay {
+  background: linear-gradient(to top,
+    #04050f 0%,
+    rgba(4, 5, 15, 0.6) 26%,
+    rgba(4, 5, 15, 0.1) 56%,
+    rgba(4, 5, 15, 0.1) 78%,
+    rgba(4, 5, 15, 0.6) 100%);
+}
+
+.about-band .about-stats {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* 모바일: 사진은 위쪽 20rem만 차지하고, 숫자는 사진 아랫부분에서 시작해 어두운 바탕으로 이어진다 */
+@media (max-width: 768px) {
+  .about-band .about-photo-bg,
+  .about-band .about-photo-overlay {
+    bottom: auto;
+    height: 20rem;
+  }
+  .about-band .about-photo-img {
+    object-position: center 50%;
+  }
+  .about-band .about-inner {
+    padding: 17rem 1rem 2rem;
+  }
+}
+
+/* --- 흰 섹션 묶음이 둘로 나뉜다: 강의 실적(혼자), 저서 + 강의·콘텐츠 --- */
+.section-director {
+  padding-bottom: 2.5rem;
+}
+
+.section-projects {
+  margin-top: -2.5rem;
+  border-radius: 2.5rem;
+}
+
+.section-media {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -2.5rem;
+  border-radius: 0 0 2.5rem 2.5rem;
+}
+
+.section-faq {
+  padding-top: 8.5rem;
+}
+
+@media (max-width: 768px) {
+  .section-faq {
+    padding-top: 6.5rem;
+  }
+}
+
+/* --- 문의: 왼쪽 안내·전화·이메일, 오른쪽 양식 --- */
+.contact-direct {
+  list-style: none;
+  margin: 0 0 var(--spacing-2xl);
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.contact-direct li {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.contact-direct-label {
+  min-width: 3.25em;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: left;
+}
+
+.contact-direct a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  transition: color 0.2s ease-out;
+}
+
+.contact-direct a:hover {
+  color: #a5b4fc;
+}
+
+@media (min-width: 960px) {
+  .contact-split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 4rem;
+    align-items: start;
+    max-width: 1060px;
+    text-align: left;
+  }
+  .contact-split .section-title {
+    text-align: left;
+  }
+  .contact-split .contact-description {
+    margin-bottom: var(--spacing-lg);
+  }
+  .contact-split .contact-direct {
+    margin-bottom: 0;
+  }
+  .contact-split .contact-direct li {
+    justify-content: flex-start;
+  }
+  .contact-split .contact-form,
+  .contact-split .cf-success-card {
+    max-width: none;
+    margin: 0;
+  }
+}
+
+/* 양식의 선택 상자: 입력칸과 같은 모양 */
+.cf-field select {
+  background-color: rgba(255, 255, 255, 0.05);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23cbd5e1' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 13px 40px 13px 16px;
+  width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cf-field select:focus {
+  outline: none;
+  border-color: #5b8bff;
+  background-color: rgba(91, 139, 255, 0.07);
+  box-shadow: 0 0 0 3px rgba(91, 139, 255, 0.15), inset 0 0 0 1px rgba(91, 139, 255, 0.3);
+}
+
+/* 아직 고르지 않은 선택 상자는 안내 글자처럼 흐리게 */
+.cf-field select:has(option[value=""]:checked) {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.875rem;
+}
+
+.cf-field select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+/* 선택 상자 두 개는 모바일에서도 한 줄에 나란히 둔다 (양식이 길어지지 않게) */
+@media (max-width: 640px) {
+  .cf-row.cf-row--pair {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .cf-row--pair select {
+    padding: 13px 34px 13px 12px;
+    background-position: right 10px center;
+  }
+}
+
+/* --- 모바일: 프로젝트 카드를 세로로 쌓지 않고 옆으로 넘긴다.
+       다음 카드가 오른쪽에 조금 보여서 넘길 수 있음을 알린다 --- */
+@media (max-width: 768px) {
+  .works-grid {
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+    max-width: none;
+    margin: 0 calc(-1 * var(--spacing-md));
+    padding: 0 var(--spacing-md) 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--spacing-md);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .works-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .works-grid .works-showcase {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+    align-content: start;
+    align-items: start;
+  }
+  /* 옆으로 넘겨야 보이는 카드는 스크롤 등장 효과를 쓰지 않는다 (숨은 채로 남지 않게) */
+  .works-grid .works-showcase[data-reveal] {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

@@ -91,13 +91,13 @@
     <script>emailjs.init('_Q9n12E8k-YEgQ2J0');</script>
 
     <!-- Custom CSS (blocking — critical) -->
-    <link rel="stylesheet" href="css/styles.css?v=20261204c">
+    <link rel="stylesheet" href="css/styles.css?v=20261205">
 
-    <!-- Pretendard font — async (non-blocking) -->
-    <link rel="preload" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" as="style"
+    <!-- Pretendard 가변 폰트: 화면에 쓰인 글자 묶음만 나눠 받는다 (async, non-blocking) -->
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" as="style"
           onload="this.onload=null;this.rel='stylesheet'">
     <noscript>
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     </noscript>
 </head>
 <body>
@@ -113,17 +113,16 @@
                 </a>
                 
                 <ul class="nav-menu nav-pill" id="navMenu">
-                    <li><a href="#about" class="nav-link">연구소 소개</a></li>
-                    <li><a href="#director" class="nav-link">연구소장</a></li>
                     <li><a href="#services" class="nav-link">강의 분야</a></li>
+                    <li><a href="#director" class="nav-link">연구소장</a></li>
+                    <li><a href="#projects" class="nav-link">강의실적</a></li>
                     <li><a href="#works" class="nav-link">프로젝트</a></li>
                     <li><a href="#publications" class="nav-link">저서</a></li>
-                    <li><a href="#projects" class="nav-link">강의실적</a></li>
-                    <li class="nav-menu-contact"><a href="#contact" class="nav-link">Contact</a></li>
+                    <li class="nav-menu-contact"><a href="#contact" class="nav-link">강의 문의</a></li>
                 </ul>
 
                 <div class="nav-actions">
-                    <a href="#contact" class="nav-cta">Contact</a>
+                    <a href="#contact" class="nav-cta">강의 문의</a>
                 </div>
 
                 <button class="nav-toggle" id="navToggle" aria-label="메뉴 토글" aria-expanded="false" aria-controls="navMenu">
@@ -175,63 +174,92 @@
             </div>
         </section>
 
+        <!-- 주요 출강 기업: 첫 화면 바로 아래 한 줄 -->
+        <section class="clients-strip" aria-label="주요 출강 기업·기관">
+            <div class="container">
+                <ul class="clients-strip-list">
+                    <li>삼성전자</li>
+                    <li>현대자동차그룹</li>
+                    <li>HD현대</li>
+                    <li>아스트라제네카</li>
+                    <li>삼양그룹</li>
+                    <li>풀무원</li>
+                    <li>빙그레</li>
+                    <li>유진그룹</li>
+                    <li>HL만도</li>
+                    <li>한국산업인력공단</li>
+                </ul>
+                <a href="#projects" class="clients-strip-more"><span id="clientsStripMore">외 71곳 보기</span> →</a>
+            </div>
+        </section>
 
-        <!-- About Section -->
-        <section id="about" class="section section-about" aria-labelledby="about-title">
-            <!-- 강의 현장 사진 배경 (글라스 카드가 이 위에 뜸) -->
+        <!-- 강의 분야 -->
+        <section id="services" class="section-services">
+            <div class="container">
+                <div class="services-header">
+                    <h2 class="services-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text">AI 리더십, 어떻게 도와드릴까요</span></h2>
+                    <p class="services-desc" data-reveal="up" style="--reveal-order: 2">AI 리터러시부터 바이브코딩까지, 조직에 맞게 설계하는 3가지 강의 분야</p>
+                </div>
+                <div class="services-grid">
+                    <div class="service-card service-card--literacy" data-reveal="up" style="--reveal-order: 3">
+                        <div class="service-icon">
+                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+                        </div>
+                        <h3 class="service-title">AI 리터러시</h3>
+                        <p class="service-sub">전 구성원 공통 기초 과정</p>
+                        <ul class="service-points">
+                            <li>AI 이해 · 활용 · 검증 · 윤리</li>
+                            <li>업무 적용 중심 실전 실습</li>
+                            <li>AI를 안전하고 효과적으로 쓰는 힘</li>
+                        </ul>
+                        <a href="#contact" class="service-link">문의하기 →</a>
+                    </div>
+                    <div class="service-card service-card--leadership" data-reveal="up" style="--reveal-order: 4">
+                        <div class="service-icon">
+                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                        </div>
+                        <h3 class="service-title">AI 리더십</h3>
+                        <p class="service-sub">관리자 · 팀장 심화 과정</p>
+                        <ul class="service-points">
+                            <li>전략 · 거버넌스 · 변화관리</li>
+                            <li>AI 도입을 조직 성과로 연결</li>
+                            <li>조직 진단 기반 맞춤 설계</li>
+                        </ul>
+                        <div class="service-clients">
+                            <span class="service-clients-label">주요 출강</span>
+                            <p class="service-clients-names">삼성전자 · HD현대 · 아스트라제네카 · STX엔진 · 빙그레 · 미원상사 · 한국동서발전 ⋯ <a href="#projects" class="service-clients-more" aria-label="전체 강의 실적 보기">더보기<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a></p>
+                        </div>
+                    </div>
+                    <div class="service-card service-card--vibe" data-reveal="up" style="--reveal-order: 5">
+                        <div class="service-icon">
+                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                        </div>
+                        <h3 class="service-title">바이브코딩</h3>
+                        <p class="service-sub">AI 활용 실습 · 프로토타이핑</p>
+                        <ul class="service-points">
+                            <li>비개발자도 만드는 실행 역량</li>
+                            <li>프롬프트 → 프로토타입 → 자동화</li>
+                            <li>검증 · 보안 · 품질까지 관리</li>
+                        </ul>
+                        <div class="service-clients">
+                            <span class="service-clients-label">주요 출강</span>
+                            <p class="service-clients-names">현대자동차그룹 · 유진그룹 · 삼양그룹 · 상미당홀딩스(SPC그룹) · 풀무원 · 한국산업인력공단 ⋯ <a href="#projects" class="service-clients-more" aria-label="전체 강의 실적 보기">더보기<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 실적 숫자 띠 (예전 연구소 소개) -->
+        <section id="about" class="section section-about about-band" aria-label="연구소 실적 요약">
+            <!-- 강의 현장 사진 위에 실적 숫자만 둔다. 바로 아래가 연구소장 소개 -->
             <div class="about-photo-bg" aria-hidden="true">
                 <img src="images/lecture-stage.webp" alt="" class="about-photo-img" loading="lazy">
             </div>
             <div class="about-photo-overlay" aria-hidden="true"></div>
-            <div class="about-dark-bg"></div>
 
             <div class="about-inner">
-                <!-- Header -->
-                <div class="about-header" data-about-animate>
-                    <h2 id="about-title" class="about-title">
-                        <span data-reveal="line" class="reveal-line-block" style="--reveal-order: 1"><span class="reveal-text">우리는 <span class="about-title-accent">미래의 리더십</span>을</span></span>
-                        <span data-reveal="line" class="reveal-line-block" style="--reveal-order: 2"><span class="reveal-text">오늘, 여기에서 정의합니다</span></span>
-                    </h2>
-                    <p class="about-subtitle" data-reveal="up" style="--reveal-order: 3">
-                        AI Leadership Lab은 단순한 기술 교육 기관이 아닙니다.
-                        인공지능이라는 거대한 패러다임의 전환 속에서
-                        조직의 운명을 결정할 리더들을 위한 <strong>전략적 파트너</strong>입니다.
-                    </p>
-                </div>
-
-                <!-- Feature cards (3 columns) -->
-                <div class="about-features">
-                    <div class="about-feature-card" data-about-card data-reveal="up" style="--reveal-order: 4">
-                        <div class="about-feature-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-                        </div>
-                        <div class="about-feature-text">
-                            <h4>실무 중심 교육</h4>
-                            <p>현장에서 바로 적용 가능한 실용적 커리큘럼</p>
-                        </div>
-                    </div>
-                    <div class="about-feature-card" data-about-card data-reveal="up" style="--reveal-order: 5">
-                        <div class="about-feature-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                        </div>
-                        <div class="about-feature-text">
-                            <h4>직접 만드는 전문성</h4>
-                            <p>가르치는 것을 실제 서비스로 구축·운영하는 실전형 연구소</p>
-                        </div>
-                    </div>
-                    <div class="about-feature-card" data-about-card data-reveal="up" style="--reveal-order: 6">
-                        <div class="about-feature-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                        </div>
-                        <div class="about-feature-text">
-                            <h4>검증된 현장 경험</h4>
-                            <p>20년 이상 기업 HRD·AI 교육 현장에서 쌓은 노하우</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Stats row -->
-                <div class="about-stats" data-about-animate data-reveal="up" style="--reveal-order: 7">
+                <div class="about-stats" data-about-animate data-reveal="up" style="--reveal-order: 1">
                     <div class="about-stat">
                         <span class="about-stat-num" data-count="6000">6,000</span><span class="about-stat-plus">+</span>
                         <span class="about-stat-label">교육 수료생</span>
@@ -252,7 +280,7 @@
             </div>
         </section>
 
-        <!-- Director Section -->
+        <!-- 연구소장 -->
         <section id="director" class="section section-director" aria-labelledby="director-title">
             <!-- 풀 와이드 히어로 배너 -->
             <div class="director-banner">
@@ -330,64 +358,37 @@
             </div> <!-- /.director-banner -->
         </section>
 
-        <!-- ★ 서비스 카드 섹션 -->
-        <section id="services" class="section-services">
+        <!-- 강의 실적 -->
+        <section id="projects" class="section section-projects" aria-labelledby="projects-title">
             <div class="container">
-                <div class="services-header">
-                    <h2 class="services-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text">AI 리더십, 어떻게 도와드릴까요</span></h2>
-                    <p class="services-desc" data-reveal="up" style="--reveal-order: 2">AI 리터러시부터 바이브코딩까지, 조직에 맞게 설계하는 3가지 강의 분야</p>
+                <div class="section-header text-center">
+                    <h2 id="projects-title" class="section-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text" id="lectureHeadline">2026년 153회, 64곳에서 강의했습니다</span></h2>
+                    <p class="section-description" data-reveal="up" style="--reveal-order: 2">
+                        다양한 산업 분야의 기업 및 기관에서 AI 리더십 교육을 진행하고 있습니다.
+                    </p>
                 </div>
-                <div class="services-grid">
-                    <div class="service-card service-card--literacy" data-reveal="up" style="--reveal-order: 3">
-                        <div class="service-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
-                        </div>
-                        <h3 class="service-title">AI 리터러시</h3>
-                        <p class="service-sub">전 구성원 공통 기초 과정</p>
-                        <ul class="service-points">
-                            <li>AI 이해 · 활용 · 검증 · 윤리</li>
-                            <li>업무 적용 중심 실전 실습</li>
-                            <li>AI를 안전하고 효과적으로 쓰는 힘</li>
-                        </ul>
-                        <a href="#contact" class="service-link">문의하기 →</a>
-                    </div>
-                    <div class="service-card service-card--leadership" data-reveal="up" style="--reveal-order: 4">
-                        <div class="service-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-                        </div>
-                        <h3 class="service-title">AI 리더십</h3>
-                        <p class="service-sub">관리자 · 팀장 심화 과정</p>
-                        <ul class="service-points">
-                            <li>전략 · 거버넌스 · 변화관리</li>
-                            <li>AI 도입을 조직 성과로 연결</li>
-                            <li>조직 진단 기반 맞춤 설계</li>
-                        </ul>
-                        <div class="service-clients">
-                            <span class="service-clients-label">주요 출강</span>
-                            <p class="service-clients-names">삼성전자 · HD현대 · 아스트라제네카 · STX엔진 · 빙그레 · 미원상사 · 한국동서발전 ⋯ <a href="#projects" class="service-clients-more" aria-label="전체 강의 실적 보기">더보기<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a></p>
-                        </div>
-                    </div>
-                    <div class="service-card service-card--vibe" data-reveal="up" style="--reveal-order: 5">
-                        <div class="service-icon">
-                            <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                        </div>
-                        <h3 class="service-title">바이브코딩</h3>
-                        <p class="service-sub">AI 활용 실습 · 프로토타이핑</p>
-                        <ul class="service-points">
-                            <li>비개발자도 만드는 실행 역량</li>
-                            <li>프롬프트 → 프로토타입 → 자동화</li>
-                            <li>검증 · 보안 · 품질까지 관리</li>
-                        </ul>
-                        <div class="service-clients">
-                            <span class="service-clients-label">주요 출강</span>
-                            <p class="service-clients-names">현대자동차그룹 · 유진그룹 · 삼양그룹 · 상미당홀딩스(SPC그룹) · 풀무원 · 한국산업인력공단 ⋯ <a href="#projects" class="service-clients-more" aria-label="전체 강의 실적 보기">더보기<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a></p>
-                        </div>
+
+                <div class="lectures-by-year" id="lecturesByYear" data-reveal="up" style="--reveal-order: 3">
+                    <div class="lectures-loading">
+                        <div class="loading-spinner-small"></div>
+                        <span>강의 정보를 불러오는 중...</span>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- ★ 프로젝트 레퍼런스 섹션 -->
+        <!-- 수강 후기 -->
+        <section id="testimonials" class="section section-testimonials" aria-labelledby="testimonials-title">
+            <div class="container">
+                <div class="section-header text-center">
+                    <h2 id="testimonials-title" class="section-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text">강의를 들은 분들의 이야기</span></h2>
+                    <p class="section-description" data-reveal="up" style="--reveal-order: 2">현장에서 받은 수강 후기를 익명으로 전합니다.</p>
+                </div>
+                <div class="testimonials-grid" id="testimonialsTrack" aria-label="고객 후기 모음" data-reveal="up" style="--reveal-order: 3"></div>
+            </div>
+        </section>
+
+        <!-- 프로젝트 -->
         <section id="works" class="section-works" aria-labelledby="works-title">
             <div class="container">
                 <div class="works-header">
@@ -480,10 +481,7 @@
             </div>
         </section>
 
-
-
-
-        <!-- Publications Section -->
+        <!-- 저서 -->
         <section id="publications" class="section section-publications" aria-labelledby="publications-title">
             <div class="container">
                 <div class="section-header text-center">
@@ -550,7 +548,7 @@
             </div>
         </section>
 
-        <!-- Media Section -->
+        <!-- 강의·콘텐츠 -->
         <section id="media" class="section section-media" aria-labelledby="media-title">
             <div class="container">
                 <div class="section-header text-center">
@@ -714,37 +712,7 @@
             </div>
         </section>
 
-        <!-- Projects Section -->
-        <section id="projects" class="section section-projects" aria-labelledby="projects-title">
-            <div class="container">
-                <div class="section-header text-center">
-                    <h2 id="projects-title" class="section-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text" id="lectureHeadline">2026년 153회, 64곳에서 강의했습니다</span></h2>
-                    <p class="section-description" data-reveal="up" style="--reveal-order: 2">
-                        다양한 산업 분야의 기업 및 기관에서 AI 리더십 교육을 진행하고 있습니다.
-                    </p>
-                </div>
-
-                <div class="lectures-by-year" id="lecturesByYear" data-reveal="up" style="--reveal-order: 3">
-                    <div class="lectures-loading">
-                        <div class="loading-spinner-small"></div>
-                        <span>강의 정보를 불러오는 중...</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- (Clients section removed per request) -->
-        <section id="testimonials" class="section section-testimonials" aria-labelledby="testimonials-title">
-            <div class="container">
-                <div class="section-header text-center">
-                    <h2 id="testimonials-title" class="section-title" data-reveal="line" style="--reveal-order: 1"><span class="reveal-text">강의를 들은 분들의 이야기</span></h2>
-                    <p class="section-description" data-reveal="up" style="--reveal-order: 2">현장에서 받은 수강 후기를 익명으로 전합니다.</p>
-                </div>
-                <div class="testimonials-grid" id="testimonialsTrack" aria-label="고객 후기 모음" data-reveal="up" style="--reveal-order: 3"></div>
-            </div>
-        </section>
-
-        <!-- ★ FAQ 섹션 -->
+        <!-- 자주 묻는 질문 -->
         <section id="faq" class="section-faq">
             <div class="container">
                 <div class="faq-header">
@@ -809,10 +777,11 @@
             </div>
         </section>
 
-        <!-- Contact Section -->
+        <!-- 문의 -->
         <section id="contact" class="section section-contact" aria-labelledby="contact-title">
             <div class="container">
-                <div class="contact-centered">
+                <div class="contact-centered contact-split">
+                    <div class="contact-intro">
                     <h2 id="contact-title" class="section-title">
                         <span data-reveal="line" class="reveal-line-block" style="--reveal-order: 1"><span class="reveal-text">AI 리더십,</span></span>
                         <span data-reveal="line" class="reveal-line-block" style="--reveal-order: 2"><span class="reveal-text"><span class="text-highlight">지금 시작하세요.</span></span></span>
@@ -822,6 +791,13 @@
                         1영업일 이내 신속하게 답변드립니다.
                     </p>
 
+                    <ul class="contact-direct" data-reveal="up" style="--reveal-order: 4">
+                        <li><span class="contact-direct-label">전화</span><a href="tel:+821066135782">010-6613-5782</a></li>
+                        <li><span class="contact-direct-label">이메일</span><a href="mailto:hyunnet@gmail.com">hyunnet@gmail.com</a></li>
+                    </ul>
+                    </div>
+
+                    <div class="contact-panel">
                     <!-- 전송 완료 카드 (hidden until success) -->
                     <div id="cfSuccess" class="cf-success-card" aria-live="polite">
                         <div class="cf-success-icon" aria-hidden="true">
@@ -846,9 +822,38 @@
                                 <input type="email" id="cf-email" name="reply_to" placeholder="email@example.com" required autocomplete="email">
                             </div>
                         </div>
-                        <div class="cf-field">
-                            <label for="cf-org">소속기관</label>
-                            <input type="text" id="cf-org" name="organization" placeholder="회사명 또는 기관명" autocomplete="organization">
+                        <div class="cf-row">
+                            <div class="cf-field">
+                                <label for="cf-org">소속기관</label>
+                                <input type="text" id="cf-org" name="organization" placeholder="회사명 또는 기관명" autocomplete="organization">
+                            </div>
+                            <div class="cf-field">
+                                <label for="cf-date">희망 시기</label>
+                                <input type="text" id="cf-date" name="preferred_date" placeholder="예: 3월 중순, 상반기">
+                            </div>
+                        </div>
+                        <div class="cf-row cf-row--pair">
+                            <div class="cf-field">
+                                <label for="cf-topic">관심 주제</label>
+                                <select id="cf-topic" name="topic">
+                                    <option value="">선택 안 함</option>
+                                    <option>AI 리터러시</option>
+                                    <option>AI 리더십</option>
+                                    <option>바이브코딩</option>
+                                    <option>기타·미정</option>
+                                </select>
+                            </div>
+                            <div class="cf-field">
+                                <label for="cf-size">예상 인원</label>
+                                <select id="cf-size" name="headcount">
+                                    <option value="">선택 안 함</option>
+                                    <option>30명 이하</option>
+                                    <option>31~100명</option>
+                                    <option>101~300명</option>
+                                    <option>300명 초과</option>
+                                    <option>미정</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="cf-field">
                             <label for="cf-message">문의내용 <span class="cf-required" aria-label="필수">*</span></label>
@@ -868,6 +873,7 @@
                         </div>
                         <p class="cf-status" id="cfStatus" role="status" aria-live="polite"></p>
                     </form>
+                    </div>
 
                 </div>
             </div>
@@ -1032,7 +1038,22 @@
         statusEl.textContent = '';
         statusEl.className = 'cf-status';
 
-        emailjs.sendForm('service_hem88yp', 'template_v9y6bsq', form)
+        /* 추가 항목(관심 주제·예상 인원·희망 시기)은 메일 템플릿을 바꾸지 않아도 보이도록 문의내용 앞에 붙인다 */
+        var val = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+        var extras = [['관심 주제', val('cf-topic')], ['예상 인원', val('cf-size')], ['희망 시기', val('cf-date')]]
+          .filter(function (p) { return p[1]; })
+          .map(function (p) { return '[' + p[0] + '] ' + p[1]; });
+        var params = {
+          from_name: nameEl.value.trim(),
+          reply_to: emailEl.value.trim(),
+          organization: val('cf-org'),
+          topic: val('cf-topic'),
+          headcount: val('cf-size'),
+          preferred_date: val('cf-date'),
+          message: (extras.length ? extras.join('\n') + '\n\n' : '') + messageEl.value.trim()
+        };
+
+        emailjs.send('service_hem88yp', 'template_v9y6bsq', params)
           .then(function () {
             var emailDisplay = document.getElementById('cfSuccessEmail');
             if (emailDisplay) emailDisplay.textContent = emailEl.value.trim();
@@ -1177,6 +1198,12 @@
                 const badgeEl = document.getElementById('heroBadgeText');
                 const headlineEl = document.getElementById('lectureHeadline');
                 const countClients = list => new Set(list.map(i => (i.client || '').trim()).filter(Boolean)).size;
+
+                // 첫 화면 아래 고객사 한 줄: 적어 둔 이름 외 나머지 수 (전체 기간 기준)
+                const stripMore = document.getElementById('clientsStripMore');
+                const stripShown = document.querySelectorAll('.clients-strip-list li').length;
+                const allClients = countClients(items);
+                if (stripMore && allClients > stripShown) stripMore.textContent = '외 ' + (allClients - stripShown) + '곳 보기';
 
                 // 연초 보정: 올해 건수가 적으면 "최근 12개월"로 전환
                 if (yearCount >= 20) {
