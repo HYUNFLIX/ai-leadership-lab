@@ -1,0 +1,401 @@
+/* 강의 통계 화면의 순수 계산 — 기간, 핵심 지표, 월별·요일·일별 묶음, 달력 칸, 금액 표기. DOM을 건드리지 않는다.
+ * 숫자는 모두 여기서 계산하고, 화면은 받은 값과 근거 강의 id(lectureIds)를 그리기만 한다.
+ * 브라우저: window.LectureAnalytics (먼저 js/lecture-stats.js를 불러야 한다) / Node 테스트: require(...)
+ * 날짜는 모두 'YYYY-MM-DD' 글자로 다룬다. 같은 형식이라 글자 비교가 곧 날짜 비교다.
+ */
+(function (root) {
+  const Stats = (typeof module !== 'undefined' && module.exports) ? require('./lecture-stats.js') : root.LectureStats;
+
+  // ================ 날짜 ================
+  function toDate(s) { return new Date(s + 'T00:00:00Z'); }
+  function fmtDate(d) { return d.toISOString().slice(0, 10); }
+  function addDays(s, n) { const d = toDate(s); d.setUTCDate(d.getUTCDate() + n); return fmtDate(d); }
+  function daysBetween(a, b) { return Math.round((toDate(b) - toDate(a)) / 86400000); }
+  // 월요일 0 … 일요일 6
+  function weekdayOf(s) { return (toDate(s).getUTCDay() + 6) % 7; }
+  function shiftYear(s, n) { return String(Number(s.slice(0, 4)) + n) + s.slice(4); }
+  function isDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+  // 한국시간 오늘
+  function todayKST(now) {
+    return new Date((now === undefined ? Date.now() : now) + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
+  function monthKeys(from, to) {
+    const keys = [];
+    let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7));
+    const endY = Number(to.slice(0, 4)), endM = Number(to.slice(5, 7));
+    while (y < endY || (y === endY && m <= endM)) {
+      keys.push(y + '-' + (m < 10 ? '0' : '') + m);
+      m += 1;
+      if (m > 12) { m = 1; y += 1; }
+    }
+    return keys;
+  }
+
+  // ================ 고객사 이름 정리 ================
+  // "(주)가나전자", "가나전자 주식회사", "㈜ 가나 전자"를 같은 곳으로 센다
+  function normalizeClient(name) {
+    return String(name || '')
+      .replace(/\(\s*주\s*\)|㈜|주식회사|\(\s*유\s*\)|유한회사/g, '')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+  }
+
+  // ================ 기간 ================
+  // mode: 'YYYY'(그 해) | 'recent'(최근 12개월) | 'all'(전체)
+  // 돌려주는 값
+  //   from~to         지표를 세는 구간. 올해는 오늘까지만 센다(작년 같은 기간과 맞추려고)
+  //   spanFrom~spanTo 차트·달력이 그리는 구간. 올해도 12월 31일까지(예정 강의 포함)
+  //   prev, prev2     비교 구간과 그 앞 구간(재의뢰율의 작년 값 계산용). 전체 보기는 null
+  function periodRange(mode, lectures, today) {
+    if (mode === 'recent') {
+      const from = addDays(today, -364);
+      const prev = { from: addDays(from, -365), to: addDays(from, -1) };
+      const prev2 = { from: addDays(prev.from, -365), to: addDays(prev.from, -1) };
+      return { mode, from, to: today, spanFrom: from, spanTo: today, prev, prev2, label: '최근 12개월', prevLabel: '그 전 12개월' };
+    }
+    if (/^\d{4}$/.test(mode)) {
+      const from = mode + '-01-01';
+      const yearEnd = mode + '-12-31';
+      const to = today.slice(0, 4) === mode ? today : yearEnd;
+      const partial = to !== yearEnd;
+      const prev = { from: shiftYear(from, -1), to: shiftYear(to, -1) };
+      const prev2 = { from: shiftYear(from, -2), to: shiftYear(to, -2) };
+      return {
+        mode, from, to, spanFrom: from, spanTo: yearEnd, prev, prev2,
+        label: mode + '년' + (partial ? ' (오늘까지)' : ''),
+        prevLabel: (Number(mode) - 1) + '년' + (partial ? ' 같은 기간' : ''),
+      };
+    }
+    const dates = lectures.map((l) => l.date).filter(isDate).sort();
+    const from = dates[0] || today, to = dates[dates.length - 1] || today;
+    return { mode: 'all', from, to, spanFrom: from, spanTo: to, prev: null, prev2: null, label: '전체', prevLabel: '' };
+  }
+
+  function within(lectures, from, to) {
+    return lectures.filter((l) => isDate(l.date) && l.date >= from && l.date <= to);
+  }
+
+  // ================ 금액 ================
+  function moneyOf(lecture, money) {
+    return money === 'net' ? Stats.netPaymentOf(lecture) : (Number(lecture.fee) || 0);
+  }
+
+  // 시간당 단가: 강의료와 교육시간이 둘 다 있는 강의만 센다
+  function rateParts(lectures, money) {
+    let sum = 0, hours = 0, excluded = 0;
+    lectures.forEach((l) => {
+      const m = moneyOf(l, money), h = Number(l.duration) || 0;
+      if (m > 0 && h > 0) { sum += m; hours += h; } else excluded += 1;
+    });
+    return { sum, hours, excluded, rate: hours ? sum / hours : 0 };
+  }
+
+  function median(values) {
+    if (!values.length) return 0;
+    const s = values.slice().sort((a, b) => a - b);
+    const mid = s.length >> 1;
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+
+  function ids(lectures) { return lectures.map((l) => l.id); }
+
+  // 한 구간의 기본 수치. before는 재의뢰율을 셀 바로 앞 구간
+  function windowMetrics(all, win, before, money, today) {
+    const list = within(all, win.from, win.to);
+    const total = list.reduce((s, l) => s + moneyOf(l, money), 0);
+    const hours = list.reduce((s, l) => s + (Number(l.duration) || 0), 0);
+    const paid = list.map((l) => moneyOf(l, money)).filter((v) => v > 0);
+
+    const byClient = {};
+    list.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key) return;
+      if (!byClient[key]) byClient[key] = { name: String(l.client).trim(), sum: 0, lectures: [] };
+      byClient[key].sum += moneyOf(l, money);
+      byClient[key].lectures.push(l);
+    });
+    const ranked = Object.keys(byClient).map((k) => Object.assign({ key: k }, byClient[k])).sort((a, b) => b.sum - a.sum);
+    const top5 = ranked.slice(0, 5);
+    const top5Sum = top5.reduce((s, c) => s + c.sum, 0);
+
+    let repeat = null;
+    if (before) {
+      const beforeClients = new Set(within(all, before.from, before.to).map((l) => normalizeClient(l.client)).filter(Boolean));
+      const back = ranked.filter((c) => beforeClients.has(c.key));
+      repeat = {
+        base: beforeClients.size,
+        returned: back.length,
+        rate: beforeClients.size ? back.length / beforeClients.size : null,
+        lectureIds: back.reduce((acc, c) => acc.concat(ids(c.lectures)), []),
+      };
+    }
+
+    const owing = list.filter((l) => Stats.isOutstanding(l) && l.date <= today);
+    const owingAge = owing.length ? owing.reduce((s, l) => s + daysBetween(l.date, today), 0) / owing.length : 0;
+
+    return {
+      list,
+      count: list.length,
+      hours,
+      total,
+      rate: rateParts(list, money),
+      avg: list.length ? total / list.length : 0,
+      median: median(paid),
+      clients: ranked.length,
+      newClients: null,
+      ranked,
+      top5Share: total ? top5Sum / total : null,
+      top5Ids: top5.reduce((acc, c) => acc.concat(ids(c.lectures)), []),
+      repeat,
+      outstanding: {
+        sum: owing.reduce((s, l) => s + Stats.netPaymentOf(l), 0),
+        count: owing.length,
+        avgAge: Math.round(owingAge),
+        lectureIds: ids(owing),
+      },
+    };
+  }
+
+  // 처음 강의한 날이 구간 안에 있는 고객사 = 새 고객
+  function newClientsIn(all, win) {
+    const first = {};
+    all.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key || !isDate(l.date)) return;
+      if (!first[key] || l.date < first[key]) first[key] = l.date;
+    });
+    return Object.keys(first).filter((k) => first[k] >= win.from && first[k] <= win.to).length;
+  }
+
+  // ================ 월별 ================
+  function monthBuckets(all, from, to, money, today) {
+    const keys = monthKeys(from, to);
+    const map = {};
+    keys.forEach((k) => { map[k] = { key: k, count: 0, money: 0, hours: 0, scheduled: 0, lectureIds: [] }; });
+    within(all, from, to).forEach((l) => {
+      const b = map[l.date.slice(0, 7)];
+      if (!b) return;
+      b.count += 1;
+      b.money += moneyOf(l, money);
+      b.hours += Number(l.duration) || 0;
+      if (today && l.date > today) b.scheduled += 1;
+      b.lectureIds.push(l.id);
+    });
+    return keys.map((k) => map[k]);
+  }
+
+  // 지표 카드의 작은 추세선: 끝 달을 포함한 12개월 값
+  function trend12(all, endDate, money, metric) {
+    const y = Number(endDate.slice(0, 4)), m = Number(endDate.slice(5, 7));
+    const startY = m === 12 ? y : y - 1, startM = m === 12 ? 1 : m + 1;
+    const keys = monthKeys(startY + '-' + (startM < 10 ? '0' : '') + startM + '-01', endDate);
+    return keys.map((k) => {
+      const list = within(all, k + '-01', k + '-31');
+      if (metric === 'count') return list.length;
+      if (metric === 'rate') return rateParts(list, money).rate;
+      if (metric === 'avg') return list.length ? list.reduce((s, l) => s + moneyOf(l, money), 0) / list.length : 0;
+      if (metric === 'clients') return new Set(list.map((l) => normalizeClient(l.client)).filter(Boolean)).size;
+      return list.reduce((s, l) => s + moneyOf(l, money), 0);
+    });
+  }
+
+  // ================ 핵심 지표 8개 ================
+  // 지표마다 { id, label, value, display, sub, delta, deltaKind, good, trend, lectureIds }
+  //   deltaKind: 'pct'(증감률) | 'pp'(%포인트) | null
+  //   good: 'up'(오르면 좋음) | 'down'(내리면 좋음) | null(좋고 나쁨 없음)
+  function kpis(all, range, money, today) {
+    const cur = windowMetrics(all, range, range.prev, money, today);
+    const prev = range.prev ? windowMetrics(all, range.prev, range.prev2, money, today) : null;
+    const pct = (a, b) => (b ? (a - b) / b : null);
+    const pp = (a, b) => (a === null || b === null || b === undefined ? null : a - b);
+    const end = range.to;
+
+    const out = [
+      {
+        id: 'revenue', label: money === 'net' ? '실지급액' : '매출(강의료)',
+        value: cur.total, display: formatMoney(cur.total),
+        sub: '',
+        delta: prev ? pct(cur.total, prev.total) : null, deltaKind: 'pct', good: 'up',
+        trend: trend12(all, end, money, 'money'), lectureIds: ids(cur.list),
+      },
+      {
+        id: 'count', label: '강의 건수',
+        value: cur.count, display: cur.count.toLocaleString('ko-KR') + '건',
+        sub: '교육시간 ' + formatHours(cur.hours),
+        delta: prev ? pct(cur.count, prev.count) : null, deltaKind: 'pct', good: 'up',
+        trend: trend12(all, end, money, 'count'), lectureIds: ids(cur.list),
+      },
+      {
+        id: 'hourly', label: '시간당 단가',
+        value: cur.rate.rate, display: cur.rate.hours ? formatMoney(cur.rate.rate) : '-',
+        sub: cur.rate.excluded ? '시간·금액 없는 ' + cur.rate.excluded + '건 제외' : '강의료 ÷ 교육시간',
+        delta: prev ? pct(cur.rate.rate, prev.rate.rate) : null, deltaKind: 'pct', good: 'up',
+        trend: trend12(all, end, money, 'rate'), lectureIds: ids(cur.list),
+      },
+      {
+        id: 'average', label: '건당 평균',
+        value: cur.avg, display: cur.count ? formatMoney(cur.avg) : '-',
+        sub: cur.median ? '중앙값 ' + formatMoney(cur.median) : '',
+        delta: prev ? pct(cur.avg, prev.avg) : null, deltaKind: 'pct', good: 'up',
+        trend: trend12(all, end, money, 'avg'), lectureIds: ids(cur.list),
+      },
+      {
+        id: 'clients', label: '고객사 수',
+        value: cur.clients, display: cur.clients.toLocaleString('ko-KR') + '곳',
+        sub: '처음 강의한 곳 ' + newClientsIn(all, range) + '곳',
+        delta: prev ? pct(cur.clients, prev.clients) : null, deltaKind: 'pct', good: 'up',
+        trend: trend12(all, end, money, 'clients'), lectureIds: ids(cur.list),
+      },
+      {
+        id: 'repeat', label: '재의뢰율',
+        value: cur.repeat ? cur.repeat.rate : null,
+        display: cur.repeat && cur.repeat.rate !== null ? formatPct(cur.repeat.rate) : '-',
+        sub: cur.repeat && cur.repeat.base ? range.prevLabel + ' 고객 ' + cur.repeat.base + '곳 중 ' + cur.repeat.returned + '곳' : '비교할 앞 기간이 없습니다',
+        delta: cur.repeat && prev && prev.repeat ? pp(cur.repeat.rate, prev.repeat.rate) : null, deltaKind: 'pp', good: 'up',
+        trend: null, lectureIds: cur.repeat ? cur.repeat.lectureIds : [],
+      },
+      {
+        id: 'top5', label: '상위 5개 고객 비중',
+        value: cur.top5Share, display: cur.top5Share === null ? '-' : formatPct(cur.top5Share),
+        sub: cur.ranked[0] ? '1위 ' + formatPct(cur.ranked[0].sum / (cur.total || 1)) : '',
+        delta: prev ? pp(cur.top5Share, prev.top5Share) : null, deltaKind: 'pp', good: 'down',
+        trend: null, lectureIds: cur.top5Ids,
+      },
+      {
+        id: 'outstanding', label: '미수금',
+        value: cur.outstanding.sum, display: formatMoney(cur.outstanding.sum),
+        sub: cur.outstanding.count ? cur.outstanding.count + '건 · 강의 후 평균 ' + cur.outstanding.avgAge + '일' : '미수 없음',
+        delta: null, deltaKind: null, good: null,
+        trend: null, lectureIds: cur.outstanding.lectureIds,
+      },
+    ];
+    return { items: out, cur, prev };
+  }
+
+  // ================ 요일 ================
+  const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  function weekdayStats(list, money) {
+    const days = WEEKDAYS.map((name, i) => ({ index: i, name, count: 0, money: 0, hours: 0, lectures: [] }));
+    list.filter((l) => isDate(l.date)).forEach((l) => {
+      const d = days[weekdayOf(l.date)];
+      d.count += 1;
+      d.money += moneyOf(l, money);
+      d.hours += Number(l.duration) || 0;
+      d.lectures.push(l);
+    });
+    return days.map((d) => ({
+      index: d.index, name: d.name, count: d.count, money: d.money, hours: d.hours,
+      rate: rateParts(d.lectures, money).rate, lectureIds: ids(d.lectures),
+    }));
+  }
+
+  // ================ 일별 · 달력 ================
+  function dailyMap(list, money) {
+    const map = {};
+    list.filter((l) => isDate(l.date)).forEach((l) => {
+      if (!map[l.date]) map[l.date] = { date: l.date, count: 0, money: 0, hours: 0, lectureIds: [] };
+      const d = map[l.date];
+      d.count += 1;
+      d.money += moneyOf(l, money);
+      d.hours += Number(l.duration) || 0;
+      d.lectureIds.push(l.id);
+    });
+    return map;
+  }
+
+  // 월요일에서 시작하는 주 단위 칸. 구간 밖 날짜는 null
+  function calendarWeeks(from, to) {
+    const weeks = [];
+    let day = addDays(from, -weekdayOf(from));
+    while (day <= to) {
+      const week = [];
+      for (let i = 0; i < 7; i++) {
+        week.push(day >= from && day <= to ? day : null);
+        day = addDays(day, 1);
+      }
+      weeks.push(week);
+    }
+    return weeks;
+  }
+
+  // 값을 0~4 다섯 단계로 나눈다(0은 강의 없음). 경계는 강의 있는 날 값의 사분위
+  function levelScale(values) {
+    const v = values.filter((x) => x > 0).sort((a, b) => a - b);
+    if (!v.length) return () => 0;
+    const q = (p) => v[Math.min(v.length - 1, Math.floor(p * v.length))];
+    const cuts = [q(0.25), q(0.5), q(0.75)];
+    return (x) => (x <= 0 ? 0 : x <= cuts[0] ? 1 : x <= cuts[1] ? 2 : x <= cuts[2] ? 3 : 4);
+  }
+
+  // 드래그로 고른 날짜 사이의 요약
+  function rangeSummary(all, a, b, money) {
+    const from = a < b ? a : b, to = a < b ? b : a;
+    const list = within(all, from, to);
+    const r = rateParts(list, money);
+    return {
+      from, to, days: daysBetween(from, to) + 1,
+      count: list.length,
+      money: list.reduce((s, l) => s + moneyOf(l, money), 0),
+      hours: list.reduce((s, l) => s + (Number(l.duration) || 0), 0),
+      rate: r.rate,
+      lectureIds: ids(list),
+    };
+  }
+
+  // ================ 표기 ================
+  // 1,234,567,890 → "12.35억 원", 83,350,000 → "8,335만 원", 5,000 → "5,000원"
+  function formatMoney(n) {
+    const v = Math.round(Number(n) || 0);
+    if (Math.abs(v) >= 1e8) return (Math.round(v / 1e6) / 100).toLocaleString('ko-KR') + '억 원';
+    if (Math.abs(v) >= 1e5) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만 원';
+    if (Math.abs(v) >= 1e4) return (Math.round(v / 1e3) / 10).toLocaleString('ko-KR') + '만 원';
+    return v.toLocaleString('ko-KR') + '원';
+  }
+
+  // 축 눈금용 짧은 표기: 0, 500만, 1억, 1.5억
+  function formatMoneyShort(n) {
+    const v = Number(n) || 0;
+    if (v === 0) return '0';
+    if (Math.abs(v) >= 1e8) return (Math.round(v / 1e7) / 10) + '억';
+    return Math.round(v / 1e4).toLocaleString('ko-KR') + '만';
+  }
+
+  function formatHours(h) {
+    const v = Math.round((Number(h) || 0) * 10) / 10;
+    return v.toLocaleString('ko-KR') + '시간';
+  }
+
+  function formatPct(r) {
+    return Math.round((Number(r) || 0) * 100) + '%';
+  }
+
+  // 증감: pct는 "+25%", pp는 "+5%p". 값이 없으면 빈 글자
+  function formatDelta(delta, kind) {
+    if (delta === null || delta === undefined || !isFinite(delta)) return '';
+    const n = Math.round(delta * 100);
+    const sign = n > 0 ? '+' : n < 0 ? '−' : '±';
+    return sign + Math.abs(n) + (kind === 'pp' ? '%p' : '%');
+  }
+
+  // 눈금: 0부터 max를 덮는 깔끔한 값 4~5개
+  function niceTicks(max, count) {
+    const target = count || 4;
+    if (!(max > 0)) return [0, 1];
+    const raw = max / target;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw);
+    const ticks = [];
+    for (let t = 0; t < max + step * 0.999; t += step) ticks.push(Math.round(t * 1e6) / 1e6);
+    return ticks;
+  }
+
+  const api = {
+    todayKST, addDays, daysBetween, weekdayOf, monthKeys, normalizeClient, periodRange, within, moneyOf,
+    rateParts, median, kpis, monthBuckets, trend12, weekdayStats, WEEKDAYS, dailyMap, calendarWeeks, levelScale,
+    rangeSummary, newClientsIn, formatMoney, formatMoneyShort, formatHours, formatPct, formatDelta, niceTicks,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LectureAnalytics = api;
+})(typeof window !== 'undefined' ? window : this);

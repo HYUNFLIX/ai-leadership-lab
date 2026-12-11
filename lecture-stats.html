@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>강의 통계 - AI Leadership Lab</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <script src="/js/admin-shell.js" data-page="stats" defer></script>
+
+    <style>
+        /* 색·버튼·입력칸·상단 메뉴는 /css/admin.css. 여기는 통계 화면만의 배치와 차트 */
+        :root {
+            --accent: #6366f1;          /* 올해(현재 기간) */
+            --compare: #cbd5e1;         /* 비교 기간 */
+            --spark: #94a3b8;
+            --grid: #eef2f7;
+            --good-ink: #047857;
+            --bad-ink: #b91c1c;
+            --cal-0: #eef2f7;
+            --cal-1: #e0e7ff;
+            --cal-2: #a5b4fc;
+            --cal-3: #818cf8;
+            --cal-4: #4f46e5;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        .loading-overlay {
+            position: fixed; inset: 0; background: var(--bg-secondary);
+            display: flex; align-items: center; justify-content: center; z-index: 9999; transition: opacity 0.3s;
+        }
+        .loading-overlay.hidden { opacity: 0; pointer-events: none; }
+        .loading-spinner {
+            width: 40px; height: 40px; border: 3px solid var(--border-color);
+            border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ================ 머리 · 조작 줄 ================ */
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+        .page-title { font-size: 1.5rem; font-weight: 700; }
+        .page-sub { font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.25rem; }
+
+        .controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .controls select.form-control { width: auto; min-width: 150px; }
+        .seg { display: inline-flex; background: var(--bg-tertiary); border-radius: var(--radius); padding: 3px; }
+        .seg button {
+            border: 0; background: transparent; padding: 0.4rem 0.85rem; border-radius: calc(var(--radius) - 2px);
+            font-size: 0.875rem; color: var(--text-secondary); cursor: pointer;
+        }
+        .seg button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); font-weight: 600; box-shadow: var(--shadow); }
+        .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--text-secondary); cursor: pointer; }
+        .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+        .compare-label { font-size: 0.875rem; color: var(--text-muted); }
+
+        /* ================ 핵심 지표 ================ */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 0.75rem; }
+        .kpi {
+            display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; column-gap: 0.75rem; row-gap: 0.2rem;
+            padding: 1rem 1.15rem; text-align: left; font: inherit; color: inherit; cursor: pointer;
+            background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+            transition: border-color 0.2s, transform 0.2s;
+            min-width: 0;
+        }
+        .kpi:hover, .kpi:focus-visible { border-color: var(--accent); }
+        .kpi:active { transform: translateY(1px); }
+        .kpi-label { font-size: 0.875rem; color: var(--text-secondary); grid-column: 1; }
+        .kpi-value { font-size: 1.625rem; font-weight: 700; line-height: 1.25; grid-column: 1; white-space: nowrap; }
+        .kpi-sub { font-size: 0.8125rem; color: var(--text-muted); grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kpi-side { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 0.35rem; }
+        .kpi-spark { width: 88px; height: 28px; display: block; }
+        .kpi-spark polyline { fill: none; stroke: var(--spark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .kpi-spark circle { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+        .delta { font-size: 0.8125rem; font-weight: 600; white-space: nowrap; color: var(--text-secondary); }
+        .delta.good { color: var(--good-ink); }
+        .delta.bad { color: var(--bad-ink); }
+
+        .note { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 1.5rem; min-height: 1.2em; }
+        .note button { border: 0; background: none; padding: 0; font: inherit; color: var(--primary); text-decoration: underline; cursor: pointer; }
+
+        /* ================ 카드 · 차트 공통 ================ */
+        .section { margin-bottom: 1.25rem; }
+        .row-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 1.25rem; }
+        .row-half { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+        .chart-card { min-width: 0; }
+        .chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+        .chart-title { font-size: 1rem; font-weight: 700; }
+        .chart-desc { font-size: 0.8125rem; color: var(--text-muted); }
+        .legend { display: flex; gap: 1rem; font-size: 0.8125rem; color: var(--text-secondary); }
+        .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+        .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+        .legend i.line { height: 2px; width: 14px; border-radius: 1px; }
+        .chart { position: relative; width: 100%; }
+        .chart svg { display: block; width: 100%; overflow: visible; }
+        .chart .grid line { stroke: var(--grid); stroke-width: 1; }
+        .chart .tick { fill: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .chart .xlabel { fill: var(--text-secondary); font-size: 12px; }
+        .chart .vlabel { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+        .chart .bar-cur { fill: var(--accent); }
+        .chart .bar-prev { fill: var(--compare); }
+        .chart .line-cur { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .chart .line-prev { fill: none; stroke: var(--compare); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .chart .dot-cur { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+        .chart .dot-prev { fill: var(--compare); stroke: #fff; stroke-width: 2; }
+        .chart .crosshair { stroke: var(--text-muted); stroke-width: 1; }
+        .chart .hit { fill: transparent; cursor: pointer; outline: none; }
+        .chart .hit:hover, .chart .hit:focus-visible { fill: rgba(99, 102, 241, 0.06); }
+        .chart .empty-msg { fill: var(--text-muted); font-size: 13px; }
+
+        .grow { transform-box: fill-box; transform-origin: bottom; animation: grow 0.5s ease-out both; }
+        @keyframes grow { from { transform: scaleY(0); } }
+
+        /* 표로 보기 */
+        .table-view { margin-top: 0.75rem; font-size: 0.875rem; }
+        .table-view summary { cursor: pointer; color: var(--text-secondary); font-size: 0.8125rem; width: max-content; }
+        .table-view table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
+        .table-view th, .table-view td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border-color); text-align: right; white-space: nowrap; }
+        .table-view th:first-child, .table-view td:first-child { text-align: left; }
+        .table-view th { color: var(--text-secondary); font-weight: 600; }
+        .table-scroll { overflow-x: auto; }
+
+        /* ================ 달력 ================ */
+        .cal-wrap { overflow-x: auto; padding-bottom: 0.25rem; }
+        .cal-year { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); margin: 0.5rem 0 0.25rem; }
+        .cal svg { display: block; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+        .cal .cell { rx: 2; cursor: crosshair; }
+        .cal .l0 { fill: var(--cal-0); }
+        .cal .l1 { fill: var(--cal-1); }
+        .cal .l2 { fill: var(--cal-2); }
+        .cal .l3 { fill: var(--cal-3); }
+        .cal .l4 { fill: var(--cal-4); }
+        .cal .cell.sel { stroke: var(--text-secondary); stroke-width: 1; }
+        .cal .cell.cursor { stroke: var(--warning); stroke-width: 2; }
+        .cal .cell.today { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 2 2; }
+        .cal .mlabel, .cal .dlabel { fill: var(--text-muted); font-size: 11px; }
+        .cal svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+        .cal-scale { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; color: var(--text-muted); }
+        .cal-scale i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+        .selection {
+            display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; min-height: 2.25rem;
+            padding: 0.4rem 0.75rem; margin-bottom: 0.75rem; border-radius: var(--radius);
+            background: var(--bg-secondary); font-size: 0.875rem; color: var(--text-secondary);
+        }
+        .selection strong { color: var(--text-primary); }
+        .selection .btn { padding: 0.3rem 0.7rem; font-size: 0.8125rem; }
+
+        /* ================ 말풍선 ================ */
+        .tip {
+            position: fixed; z-index: 500; pointer-events: none; max-width: 300px;
+            background: #fff; color: var(--text-primary); border: 1px solid var(--border-color);
+            border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 0.55rem 0.7rem; font-size: 0.8125rem;
+        }
+        .tip-title { color: var(--text-secondary); margin-bottom: 0.25rem; }
+        .tip-row { display: flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+        .tip-row b { font-weight: 700; }
+        .tip-row .key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+        .tip-row .muted { color: var(--text-secondary); }
+        .tip-list { margin-top: 0.3rem; color: var(--text-secondary); white-space: normal; }
+
+        /* ================ 근거 서랍 ================ */
+        .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.25); z-index: 400; }
+        .drawer {
+            position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); z-index: 401;
+            background: var(--bg-primary); box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+            display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.25s ease-out;
+        }
+        .drawer.open { transform: none; }
+        .drawer-head { padding: 1.1rem 1.25rem 0.9rem; border-bottom: 1px solid var(--border-color); display: flex; gap: 0.75rem; align-items: flex-start; }
+        .drawer-title { font-size: 1.0625rem; font-weight: 700; }
+        .drawer-sum { font-size: 0.875rem; color: var(--text-secondary); margin-top: 0.2rem; }
+        .drawer-close { margin-left: auto; border: 0; background: var(--bg-tertiary); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; color: var(--text-secondary); flex: none; }
+        .drawer-body { overflow-y: auto; padding: 0.5rem 1.25rem 1.5rem; }
+        .ev { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 0.15rem 0.75rem; padding: 0.7rem 0; border-bottom: 1px solid var(--border-color); font-size: 0.875rem; }
+        .ev-date { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+        .ev-name { font-weight: 600; min-width: 0; }
+        .ev-money { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .ev-meta { grid-column: 2 / 3; color: var(--text-muted); font-size: 0.8125rem; }
+        .ev-link { grid-column: 3; text-align: right; font-size: 0.8125rem; color: var(--primary); text-decoration: none; white-space: nowrap; }
+        .ev-link:hover { text-decoration: underline; }
+        .badge { display: inline-block; padding: 0 0.4rem; border-radius: 999px; font-size: 0.75rem; margin-left: 0.35rem; vertical-align: 1px; }
+        .badge.pending, .badge.partial { background: #fef3c7; color: #92400e; }
+        .badge.future { background: #e0e7ff; color: #3730a3; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .grow { animation: none; }
+            .drawer { transition: none; }
+        }
+
+        @media (max-width: 1100px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .row-2, .row-half { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .container { padding: 1rem; }
+            .kpi-grid { gap: 0.6rem; }
+            .kpi { padding: 0.8rem; }
+            .kpi-value { font-size: 1.25rem; }
+            .kpi-spark { width: 56px; }
+            .kpi-side { grid-row: 1; }
+            .kpi-sub { white-space: normal; }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay"><div class="loading-spinner"></div></div>
+
+    <div class="admin-main">
+        <main class="container">
+            <div class="page-head">
+                <div>
+                    <h1 class="page-title">강의 통계</h1>
+                    <p class="page-sub" id="pageSub">강의 이력을 읽어 계산합니다. 숫자나 막대를 누르면 그 숫자를 만든 강의가 보입니다.</p>
+                </div>
+                <a class="btn btn-secondary" href="/lectures.html" id="listLink">강의 이력으로</a>
+            </div>
+
+            <div class="controls" role="group" aria-label="보기 조건">
+                <select class="form-control" id="periodSelect" aria-label="기간"></select>
+                <div class="seg" role="group" aria-label="금액 기준">
+                    <button type="button" data-money="fee" aria-pressed="true">강의료</button>
+                    <button type="button" data-money="net" aria-pressed="false">실지급액</button>
+                </div>
+                <label class="check"><input type="checkbox" id="compareToggle" checked> 비교 기간 함께 보기</label>
+                <span class="compare-label" id="compareLabel"></span>
+            </div>
+
+            <section class="kpi-grid" id="kpiGrid" aria-label="핵심 지표"></section>
+            <p class="note" id="scheduleNote"></p>
+
+            <section class="section row-2">
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title" id="monthlyTitle">월별 매출</h2>
+                        <div class="legend" id="monthlyLegend"></div>
+                    </div>
+                    <div class="chart" id="monthlyChart"></div>
+                    <details class="table-view"><summary>표로 보기</summary><div class="table-scroll" id="monthlyTable"></div></details>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">누적 매출</h2>
+                        <div class="legend" id="cumLegend"></div>
+                    </div>
+                    <div class="chart" id="cumChart"></div>
+                    <p class="chart-desc" id="cumDesc"></p>
+                </div>
+            </section>
+
+            <section class="section card chart-card">
+                <div class="chart-head">
+                    <div>
+                        <h2 class="chart-title">일별 달력</h2>
+                        <p class="chart-desc">칸 색은 그날 금액입니다. 칸을 누르거나 끌어서 기간을 고르면 그 기간 합계가 나옵니다. 키보드: 방향키로 이동, Shift+방향키로 넓히기, Enter로 강의 보기.</p>
+                    </div>
+                    <div class="cal-scale" aria-hidden="true">
+                        적음 <i style="background:var(--cal-1)"></i><i style="background:var(--cal-2)"></i><i style="background:var(--cal-3)"></i><i style="background:var(--cal-4)"></i> 많음
+                    </div>
+                </div>
+                <div class="selection" id="selection" aria-live="polite"></div>
+                <div class="cal-wrap" id="calendar"></div>
+            </section>
+
+            <section class="section row-half">
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">요일별 강의 건수</h2>
+                        <span class="chart-desc" id="weekendDesc"></span>
+                    </div>
+                    <div class="chart" id="weekdayCount"></div>
+                    <details class="table-view"><summary>표로 보기</summary><div class="table-scroll" id="weekdayTable"></div></details>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h2 class="chart-title">요일별 시간당 단가</h2>
+                        <span class="chart-desc">시간·금액이 있는 강의만</span>
+                    </div>
+                    <div class="chart" id="weekdayRate"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="tip" id="tip" hidden></div>
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+        <div class="drawer-head">
+            <div>
+                <h2 class="drawer-title" id="drawerTitle"></h2>
+                <p class="drawer-sum" id="drawerSum"></p>
+            </div>
+            <button type="button" class="drawer-close" id="drawerClose" aria-label="닫기">×</button>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <script src="js/lecture-stats.js?v=2"></script>
+    <script src="js/lecture-analytics.js?v=1"></script>
+    <script>
+    (function () {
+        const A = window.LectureAnalytics;
+        const S = window.LectureStats;
+        const $ = (id) => document.getElementById(id);
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const NS = 'http://www.w3.org/2000/svg';
+
+        let lectures = [];
+        let byId = new Map();
+        const state = { period: null, money: 'fee', compare: true, today: A.todayKST() };
+        let view = null;              // 마지막으로 계산한 값들
+        const tips = new Map();       // data-tip 키 → { title, rows, list, ids, drawerTitle, onShow }
+        const lastKpi = {};           // 숫자 굴리기의 시작값
+
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        function moneyWord() { return state.money === 'net' ? '실지급액' : '매출'; }
+        function monthLabel(key) { return Number(key.slice(0, 4)) + '년 ' + Number(key.slice(5, 7)) + '월'; }
+        function dayLabel(d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) + ' (' + A.WEEKDAYS[A.weekdayOf(d)] + ')'; }
+        function fullDay(d) { return d.slice(0, 4) + '. ' + dayLabel(d); }
+
+        // ================ 불러오기 ================
+        async function load() {
+            try {
+                const out = await AilabAdmin.api('/lectures');
+                lectures = (out.items || []).slice();
+                byId = new Map(lectures.map((l) => [l.id, l]));
+                fillPeriods();
+                render();
+            } catch (e) {
+                console.error(e);
+                AilabAdmin.toast('데이터를 불러오지 못했습니다: ' + e.message, 'error');
+            } finally {
+                $('loadingOverlay').classList.add('hidden');
+            }
+        }
+
+        function fillPeriods() {
+            const years = [...new Set(lectures.map((l) => (l.date || '').slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
+            const sel = $('periodSelect');
+            sel.innerHTML = '';
+            years.forEach((y) => sel.add(new Option(y + '년', y)));
+            sel.add(new Option('최근 12개월', 'recent'));
+            sel.add(new Option('전체 기간', 'all'));
+            const asked = new URLSearchParams(location.search).get('period');
+            const thisYear = state.today.slice(0, 4);
+            const pick = [asked, thisYear, years[0], 'all'].find((v) => v && [...sel.options].some((o) => o.value === v));
+            sel.value = pick;
+            state.period = pick;
+        }
+
+        // ================ 전체 그리기 ================
+        function render() {
+            const range = A.periodRange(state.period, lectures, state.today);
+            // 비교 구간: 연도 보기는 한 해 전 1~12월, 최근 12개월은 그 전 12개월. 자료가 하나도 없으면 비교하지 않는다
+            const yearMode = /^\d{4}$/.test(range.mode);
+            const prevSpan = !range.prev ? null : yearMode
+                ? { from: (Number(range.mode) - 1) + '-01-01', to: (Number(range.mode) - 1) + '-12-31' }
+                : range.prev;
+            const prevHasData = !!prevSpan && A.within(lectures, prevSpan.from, prevSpan.to).length > 0;
+            const compare = state.compare && prevHasData;
+            const k = A.kpis(lectures, range, state.money, state.today);
+
+            // 차트 구간: 올해는 12월까지(예정 포함)
+            const months = A.monthBuckets(lectures, range.spanFrom, range.spanTo, state.money, state.today);
+            const prevMonths = compare ? A.monthBuckets(lectures, prevSpan.from, prevSpan.to, state.money, state.today) : null;
+            const spanList = A.within(lectures, range.spanFrom, range.spanTo);
+            view = { range, compare, k, months, prevMonths, spanList };
+            tips.clear();
+
+            $('compareLabel').textContent = !range.prev ? '전체 기간은 비교하지 않습니다'
+                : !prevHasData ? '비교할 ' + (yearMode ? (Number(range.mode) - 1) + '년' : '앞 기간') + ' 자료가 없습니다'
+                : compare ? '비교: ' + range.prevLabel : '';
+            $('compareToggle').disabled = !prevHasData;
+            $('listLink').href = '/lectures.html' + (/^\d{4}$/.test(range.mode) ? '?year=' + range.mode : '');
+            const url = new URL(location.href);
+            url.searchParams.set('period', state.period);
+            history.replaceState(null, '', url);
+
+            renderKpis(k.items, compare);
+            renderScheduleNote(range);
+            renderMonthly();
+            renderCumulative();
+            renderCalendar();
+            renderWeekdays();
+        }
+
+        // ================ 핵심 지표 ================
+        const KPI_FORMAT = {
+            revenue: A.formatMoney, hourly: A.formatMoney, average: A.formatMoney, outstanding: A.formatMoney,
+            count: (v) => Math.round(v).toLocaleString('ko-KR') + '건',
+            clients: (v) => Math.round(v).toLocaleString('ko-KR') + '곳',
+            repeat: A.formatPct, top5: A.formatPct,
+        };
+
+        function renderKpis(items, compare) {
+            const grid = $('kpiGrid');
+            grid.innerHTML = '';
+            items.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'kpi';
+
+                const label = document.createElement('span');
+                label.className = 'kpi-label';
+                label.textContent = item.label;
+                const value = document.createElement('span');
+                value.className = 'kpi-value';
+                value.textContent = item.display;
+                const side = document.createElement('span');
+                side.className = 'kpi-side';
+                const sub = document.createElement('span');
+                sub.className = 'kpi-sub';
+                sub.textContent = item.sub;
+
+                let deltaText = '';
+                if (compare && item.delta !== null && item.delta !== undefined && isFinite(item.delta)) {
+                    const d = document.createElement('span');
+                    const dir = item.delta > 0.0005 ? 1 : item.delta < -0.0005 ? -1 : 0;
+                    const goodness = !item.good || dir === 0 ? '' : ((dir > 0) === (item.good === 'up') ? 'good' : 'bad');
+                    d.className = 'delta ' + goodness;
+                    deltaText = (dir > 0 ? '▲ ' : dir < 0 ? '▼ ' : '') + A.formatDelta(item.delta, item.deltaKind);
+                    d.textContent = deltaText;
+                    d.title = view.range.prevLabel + ' 대비';
+                    side.appendChild(d);
+                }
+                if (item.trend) side.appendChild(sparkline(item.trend));
+
+                btn.append(label, side, value, sub);
+                btn.setAttribute('aria-label', item.label + ' ' + item.display + (deltaText ? ', ' + view.range.prevLabel + ' 대비 ' + deltaText : '') + (item.sub ? ', ' + item.sub : '') + '. 누르면 근거 강의 목록');
+                btn.addEventListener('click', () => openDrawer(item.label + ' · ' + view.range.label, item.lectureIds));
+                grid.appendChild(btn);
+
+                countUp(value, item, KPI_FORMAT[item.id]);
+            });
+        }
+
+        function countUp(el, item, fmt) {
+            const to = item.value;
+            const key = item.id + ':' + state.money;
+            const from = lastKpi[key];
+            lastKpi[key] = to;
+            if (reduceMotion || !fmt || typeof to !== 'number' || !isFinite(to) || item.display === '-') return;
+            const start = typeof from === 'number' && isFinite(from) ? from : 0;
+            if (start === to) return;
+            const t0 = performance.now(), dur = 600;
+            const step = (t) => {
+                const p = Math.min(1, (t - t0) / dur);
+                const e = 1 - Math.pow(1 - p, 3);
+                el.textContent = p < 1 ? fmt(start + (to - start) * e) : item.display;
+                if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+
+        function sparkline(values) {
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('class', 'kpi-spark');
+            svg.setAttribute('viewBox', '0 0 88 28');
+            svg.setAttribute('preserveAspectRatio', 'none');
+            svg.setAttribute('aria-hidden', 'true');
+            const max = Math.max(...values, 1);
+            const pts = values.map((v, i) => [4 + i * (80 / (values.length - 1)), 24 - (v / max) * 20]);
+            const line = document.createElementNS(NS, 'polyline');
+            line.setAttribute('points', pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+            line.setAttribute('vector-effect', 'non-scaling-stroke');
+            const dot = document.createElementNS(NS, 'circle');
+            const last = pts[pts.length - 1];
+            dot.setAttribute('cx', last[0]); dot.setAttribute('cy', last[1]); dot.setAttribute('r', 3.5);
+            svg.append(line, dot);
+            return svg;
+        }
+
+        function renderScheduleNote(range) {
+            const note = $('scheduleNote');
+            note.textContent = '';
+            if (range.to >= range.spanTo) return;
+            const later = A.within(lectures, A.addDays(range.to, 1), range.spanTo);
+            if (!later.length) return;
+            const sum = later.reduce((s, l) => s + A.moneyOf(l, state.money), 0);
+            note.append('오늘(' + dayLabel(range.to) + ') 이후 예정 ');
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = later.length + '건 · ' + A.formatMoney(sum);
+            b.addEventListener('click', () => openDrawer('예정 강의', later.map((l) => l.id)));
+            note.append(b, '은 지표에서 빼고(작년 같은 기간과 맞추려고), 차트와 달력에는 표시합니다.');
+        }
+
+        // ================ SVG 도우미 ================
+        function barPath(x, y, w, h, r) {
+            if (h <= 0) return '';
+            r = Math.min(r, w / 2, h);
+            return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y +
+                'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+        }
+        function f1(n) { return (Math.round(n * 10) / 10).toString(); }
+
+        function yAxis(ticks, x0, x1, yOf, fmt) {
+            return '<g class="grid">' + ticks.map((t) =>
+                '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + f1(yOf(t)) + '" y2="' + f1(yOf(t)) + '"/>').join('') + '</g>' +
+                ticks.map((t) => '<text class="tick" x="' + (x0 - 8) + '" y="' + f1(yOf(t) + 4) + '" text-anchor="end">' + esc(fmt(t)) + '</text>').join('');
+        }
+
+        function legendHtml(items) {
+            return items.map((it) => '<span><i class="' + (it.line ? 'line' : '') + '" style="background:' + it.color + '"></i>' + esc(it.label) + '</span>').join('');
+        }
+
+        // slot: 한 달이 차지하는 폭(px). 좁으면 "월"을 빼고, 더 좁으면 홀수 달만
+        function xLabels(keys, slot) {
+            const multiYear = keys.length > 12;
+            return keys.map((k, i) => {
+                const m = Number(k.slice(5, 7));
+                if (!multiYear) return slot >= 36 ? m + '월' : slot >= 20 || m % 2 === 1 ? String(m) : '';
+                if (m === 1 || i === 0) return k.slice(2, 4) + '.' + m;
+                return keys.length > 18 && m % 3 !== 1 ? '' : String(m);
+            });
+        }
+
+        function emptyChart(el, h, text) {
+            el.innerHTML = '<svg viewBox="0 0 ' + (el.clientWidth || 600) + ' ' + h + '" height="' + h + '"><text class="empty-msg" x="50%" y="50%" text-anchor="middle">' + esc(text) + '</text></svg>';
+        }
+
+        // ================ 월별 막대 ================
+        function renderMonthly() {
+            const { months, prevMonths, range } = view;
+            const el = $('monthlyChart');
+            $('monthlyTitle').textContent = '월별 ' + moneyWord();
+            const curName = /^\d{4}$/.test(range.mode) ? range.mode + '년' : range.label;
+            const prevName = /^\d{4}$/.test(range.mode) ? (Number(range.mode) - 1) + '년' : range.prevLabel;
+            $('monthlyLegend').innerHTML = prevMonths
+                ? legendHtml([{ label: curName, color: 'var(--accent)' }, { label: prevName, color: 'var(--compare)' }])
+                : '';
+
+            const W = Math.max(320, el.clientWidth || 600), H = 250;
+            const m = { l: 52, r: 8, t: 22, b: 28 };
+            const pw = W - m.l - m.r, ph = H - m.t - m.b;
+            const n = months.length;
+            const max = Math.max(1, ...months.map((b) => b.money), ...(prevMonths || []).map((b) => b.money));
+            const ticks = A.niceTicks(max, 4);
+            const yMax = ticks[ticks.length - 1];
+            const yOf = (v) => m.t + ph - (v / yMax) * ph;
+            const slot = pw / n;
+            const barW = prevMonths ? Math.max(3, Math.min(16, (slot - 8) / 2)) : Math.max(3, Math.min(24, slot * 0.6));
+            const labels = xLabels(months.map((b) => b.key), slot);
+            let maxI = 0;
+            months.forEach((b, i) => { if (b.money > months[maxI].money) maxI = i; });
+
+            let svg = yAxis(ticks, m.l, W - m.r, yOf, A.formatMoneyShort);
+            months.forEach((b, i) => {
+                const cx = m.l + slot * i + slot / 2;
+                const p = prevMonths && prevMonths[i];
+                const curX = p ? cx + 1 : cx - barW / 2;
+                if (p) svg += '<path class="bar-prev grow" d="' + barPath(cx - 1 - barW, yOf(p.money), barW, yOf(0) - yOf(p.money), 4) + '"/>';
+                svg += '<path class="bar-cur grow" d="' + barPath(curX, yOf(b.money), barW, yOf(0) - yOf(b.money), 4) + '"/>';
+                if (i === maxI && b.money > 0) {
+                    svg += '<text class="vlabel" x="' + f1(curX + barW / 2) + '" y="' + f1(yOf(b.money) - 6) + '" text-anchor="middle">' + esc(A.formatMoneyShort(b.money)) + '</text>';
+                }
+                svg += '<text class="xlabel" x="' + f1(cx) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(labels[i]) + '</text>';
+
+                const key = 'm:' + i;
+                const rows = [{ color: 'var(--accent)', value: A.formatMoney(b.money), text: monthLabel(b.key), muted: b.count + '건 · ' + A.formatHours(b.hours) + (b.scheduled ? ' · 예정 ' + b.scheduled + '건' : '') }];
+                if (p) rows.push({ color: 'var(--compare)', value: A.formatMoney(p.money), text: monthLabel(p.key), muted: p.count + '건' });
+                tips.set(key, { title: moneyWord(), rows, ids: b.lectureIds, drawerTitle: monthLabel(b.key) + ' 강의' });
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(monthLabel(b.key) + ' ' + b.count + '건 ' + A.formatMoney(b.money) + (p ? ', ' + monthLabel(p.key) + ' ' + A.formatMoney(p.money) : '')) + '" x="' + f1(m.l + slot * i) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+            });
+            svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + f1(yOf(0)) + '" y2="' + f1(yOf(0)) + '" stroke="#cbd5e1"/>';
+            el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="월별 ' + moneyWord() + ' 막대 차트">' + svg + '</svg>';
+
+            // 표로 보기
+            const head = '<tr><th>달</th><th>건수</th><th>시간</th><th>' + moneyWord() + '</th>' + (prevMonths ? '<th>' + esc(prevName) + '</th><th>증감</th>' : '') + '</tr>';
+            const body = months.map((b, i) => {
+                const p = prevMonths && prevMonths[i];
+                return '<tr><td>' + esc(monthLabel(b.key)) + '</td><td>' + b.count + '</td><td>' + esc(A.formatHours(b.hours)) + '</td><td>' + esc(A.formatMoney(b.money)) + '</td>' +
+                    (p ? '<td>' + esc(A.formatMoney(p.money)) + '</td><td>' + esc(p.money ? A.formatDelta((b.money - p.money) / p.money, 'pct') : '-') + '</td>' : '') + '</tr>';
+            }).join('');
+            $('monthlyTable').innerHTML = '<table>' + head + body + '</table>';
+        }
+
+        // ================ 누적 선 ================
+        function renderCumulative() {
+            const { months, prevMonths, range } = view;
+            const el = $('cumChart');
+            const curName = /^\d{4}$/.test(range.mode) ? range.mode + '년' : range.label;
+            const prevName = /^\d{4}$/.test(range.mode) ? (Number(range.mode) - 1) + '년' : range.prevLabel;
+            $('cumLegend').innerHTML = '';
+
+            // 현재 구간은 오늘이 든 달까지만 잇는다(앞으로의 예정은 누적에 넣지 않는다)
+            const cutKey = range.to.slice(0, 7);
+            let acc = 0;
+            const cur = [];
+            months.forEach((b) => { if (b.key <= cutKey) { acc += b.money; cur.push(acc); } });
+            acc = 0;
+            const prev = prevMonths ? prevMonths.map((b) => (acc += b.money)) : null;
+
+            const W = Math.max(280, el.clientWidth || 400), H = 250;
+            const m = { l: 52, r: 76, t: 22, b: 28 };
+            const pw = W - m.l - m.r, ph = H - m.t - m.b;
+            const n = months.length;
+            const max = Math.max(1, ...cur, ...(prev || []));
+            const ticks = A.niceTicks(max, 4);
+            const yMax = ticks[ticks.length - 1];
+            const xOf = (i) => m.l + (n === 1 ? pw / 2 : (pw * i) / (n - 1));
+            const yOf = (v) => m.t + ph - (v / yMax) * ph;
+            const labels = xLabels(months.map((b) => b.key), 999);
+
+            let svg = yAxis(ticks, m.l, W - m.r, yOf, A.formatMoneyShort);
+            labels.forEach((t, i) => {
+                if (n > 12 || i % 2 === 0) svg += '<text class="xlabel" x="' + f1(xOf(i)) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(t) + '</text>';
+            });
+            const path = (vals) => vals.map((v, i) => (i ? 'L' : 'M') + f1(xOf(i)) + ',' + f1(yOf(v))).join('');
+            svg += '<line class="crosshair" id="cumCross" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
+            if (prev) svg += '<path class="line-prev" d="' + path(prev) + '"/>';
+            if (cur.length) svg += '<path class="line-cur" d="' + path(cur) + '"/>';
+
+            // 끝 표시: 점 + 이름과 값. 두 끝이 가까우면 하나는 아래로
+            const ends = [];
+            if (cur.length) ends.push({ cls: 'dot-cur', i: cur.length - 1, v: cur[cur.length - 1], name: curName });
+            if (prev) ends.push({ cls: 'dot-prev', i: prev.length - 1, v: prev[prev.length - 1], name: prevName });
+            let lastY = null;
+            ends.forEach((e) => {
+                const x = xOf(e.i), y = yOf(e.v);
+                let ly = y + 4;
+                if (lastY !== null && Math.abs(ly - lastY) < 28) ly = lastY + (ly >= lastY ? 28 : -28);
+                lastY = ly;
+                svg += '<circle class="' + e.cls + '" cx="' + f1(x) + '" cy="' + f1(y) + '" r="4"/>';
+                const lx = e.i === n - 1 ? x + 8 : x + 8;
+                svg += '<text class="vlabel" x="' + f1(lx) + '" y="' + f1(ly - 7) + '">' + esc(A.formatMoneyShort(e.v)) + '</text>';
+                svg += '<text class="xlabel" x="' + f1(lx) + '" y="' + f1(ly + 8) + '">' + esc(e.name) + '</text>';
+            });
+
+            const slot = n === 1 ? pw : pw / (n - 1);
+            months.forEach((b, i) => {
+                const key = 'c:' + i;
+                const rows = [];
+                if (i < cur.length) rows.push({ color: 'var(--accent)', value: A.formatMoney(cur[i]), text: monthLabel(b.key) + '까지' });
+                if (prev) rows.push({ color: 'var(--compare)', value: A.formatMoney(prev[i]), text: monthLabel(prevMonths[i].key) + '까지' });
+                if (!rows.length) return;
+                const x = xOf(i);
+                tips.set(key, {
+                    title: '누적 ' + moneyWord(), rows,
+                    ids: months.slice(0, i + 1).reduce((a, mm) => a.concat(mm.lectureIds), []),
+                    drawerTitle: monthLabel(months[0].key) + '~' + monthLabel(b.key) + ' 강의',
+                    onShow: (on) => {
+                        const c = document.getElementById('cumCross');
+                        if (!c) return;
+                        c.setAttribute('visibility', on ? 'visible' : 'hidden');
+                        c.setAttribute('x1', x); c.setAttribute('x2', x);
+                    },
+                });
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(rows.map((r) => r.text + ' ' + r.value).join(', ')) + '" x="' + f1(Math.max(m.l - slot / 2, x - slot / 2)) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+            });
+            el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="누적 ' + moneyWord() + ' 선 차트">' + svg + '</svg>';
+
+            let desc = '';
+            if (prev && cur.length) {
+                const at = cur.length - 1;
+                const diff = prev[at] ? (cur[at] - prev[at]) / prev[at] : null;
+                desc = monthLabel(months[at].key) + '까지 ' + A.formatMoney(cur[at]) + ' — ' + prevName + ' 같은 때(' + A.formatMoney(prev[at]) + ')' +
+                    (diff === null ? '' : '보다 ' + A.formatDelta(diff, 'pct'));
+                if (prev[prev.length - 1]) desc += ' · ' + prevName + ' 한 해 합계의 ' + A.formatPct(cur[at] / prev[prev.length - 1]) + '에 도달';
+            }
+            $('cumDesc').textContent = desc;
+        }
+
+        // ================ 일별 달력 ================
+        const sel = { a: null, b: null, cursor: null, dragging: false };
+
+        function renderCalendar() {
+            const { range, spanList } = view;
+            const wrap = $('calendar');
+            wrap.innerHTML = '';
+            const daily = A.dailyMap(spanList, state.money);
+            const level = A.levelScale(Object.values(daily).map((d) => d.money));
+
+            // 연도별로 한 장씩 (최근 12개월은 그 구간 한 장)
+            const spans = [];
+            if (range.mode === 'recent') spans.push({ from: range.spanFrom, to: range.spanTo, title: '' });
+            else {
+                const y0 = Number(range.spanFrom.slice(0, 4)), y1 = Number(range.spanTo.slice(0, 4));
+                for (let y = y1; y >= y0; y--) {
+                    spans.push({ from: y === y0 ? range.spanFrom : y + '-01-01', to: y === y1 ? range.spanTo : y + '-12-31', title: y0 === y1 ? '' : y + '년' });
+                }
+            }
+            const avail = Math.max(300, wrap.clientWidth || 900);
+            spans.forEach((sp) => {
+                if (sp.title) {
+                    const t = document.createElement('div');
+                    t.className = 'cal-year';
+                    t.textContent = sp.title;
+                    wrap.appendChild(t);
+                }
+                const box = document.createElement('div');
+                box.className = 'cal';
+                box.appendChild(calendarSvg(sp, daily, level, avail));
+                wrap.appendChild(box);
+            });
+            // 좁은 화면에서 옆으로 넘겨야 하면 오늘(또는 마지막 날) 쪽이 먼저 보이게
+            if (wrap.scrollWidth > wrap.clientWidth) {
+                const target = wrap.querySelector('[data-date="' + state.today + '"]') || [...wrap.querySelectorAll('.cal')][0].querySelector('.cell:last-of-type');
+                if (target) {
+                    const x = target.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft;
+                    wrap.scrollLeft = Math.max(0, x - wrap.clientWidth + 48);
+                }
+            }
+            sel.a = sel.b = sel.cursor = null;
+            renderSelection();
+        }
+
+        function calendarSvg(sp, daily, level, avail) {
+            const weeks = A.calendarWeeks(sp.from, sp.to);
+            const left = 26, top = 18, gap = 3;
+            const cell = Math.max(11, Math.min(18, Math.floor((avail - left - 4) / weeks.length) - gap));
+            const step = cell + gap;
+            const W = left + weeks.length * step, H = top + 7 * step;
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('width', W);
+            svg.setAttribute('height', H);
+            svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+            svg.setAttribute('tabindex', '0');
+            svg.setAttribute('role', 'application');
+            svg.setAttribute('aria-label', '일별 달력 ' + sp.from + '부터 ' + sp.to + '까지. 방향키로 날짜 이동');
+
+            let html = '';
+            ['월', '', '수', '', '금', '', ''].forEach((d, r) => {
+                if (d) html += '<text class="dlabel" x="0" y="' + (top + r * step + cell - 2) + '">' + d + '</text>';
+            });
+            weeks.forEach((w, c) => {
+                // 달 이름은 그 달 1일이 든 주에 단다. 첫 주는 1일이 없어도 달 초반이면 단다
+                const firstDay = w.find((d) => d && d.slice(8, 10) === '01');
+                const start = w.find(Boolean);
+                const mo = firstDay ? firstDay.slice(5, 7) : (c === 0 && start && start.slice(8, 10) <= '21' ? start.slice(5, 7) : '');
+                if (mo) html += '<text class="mlabel" x="' + (left + c * step) + '" y="' + (top - 6) + '">' + Number(mo) + '월</text>';
+                w.forEach((d, r) => {
+                    if (!d) return;
+                    const info = daily[d];
+                    const lv = info ? level(info.money) || 1 : 0;
+                    const cls = 'cell l' + lv + (d === state.today ? ' today' : '');
+                    html += '<rect class="' + cls + '" data-date="' + d + '" x="' + (left + c * step) + '" y="' + (top + r * step) + '" width="' + cell + '" height="' + cell + '"/>';
+                });
+            });
+            svg.innerHTML = html;
+            svg._cal = { weeks, left, top, step, cell, daily };
+
+            const dateAt = (ev) => {
+                const pt = svg.getBoundingClientRect();
+                const c = Math.floor((ev.clientX - pt.left - left) / step);
+                const r = Math.floor((ev.clientY - pt.top - top) / step);
+                return weeks[c] && weeks[c][r] ? weeks[c][r] : null;
+            };
+            svg.addEventListener('pointerdown', (ev) => {
+                const d = dateAt(ev);
+                if (!d) return;
+                svg.setPointerCapture(ev.pointerId);
+                sel.dragging = true;
+                sel.svg = svg;
+                sel.a = sel.b = sel.cursor = d;
+                paintSelection();
+                renderSelection();
+            });
+            svg.addEventListener('pointermove', (ev) => {
+                const d = dateAt(ev);
+                if (sel.dragging && sel.svg === svg) {
+                    if (d && d !== sel.b) { sel.b = d; paintSelection(); renderSelection(); }
+                    hideTip();
+                    return;
+                }
+                if (d) showDayTip(d, daily, ev.clientX, ev.clientY);
+                else hideTip();
+            });
+            const end = () => { sel.dragging = false; };
+            svg.addEventListener('pointerup', end);
+            svg.addEventListener('pointercancel', end);
+            svg.addEventListener('pointerleave', () => { if (!sel.dragging) hideTip(); });
+            svg.addEventListener('focus', () => {
+                if (!sel.cursor || sel.svg !== svg) {
+                    sel.svg = svg;
+                    sel.cursor = weeks.flat().find((d) => d && daily[d]) || weeks.flat().find(Boolean);
+                }
+                paintSelection();
+                cursorTip();
+            });
+            svg.addEventListener('blur', () => { hideTip(); svg.querySelectorAll('.cursor').forEach((n) => n.classList.remove('cursor')); });
+            svg.addEventListener('keydown', (ev) => {
+                const moves = { ArrowRight: 7, ArrowLeft: -7, ArrowDown: 1, ArrowUp: -1 };
+                if (moves[ev.key] !== undefined) {
+                    ev.preventDefault();
+                    const next = A.addDays(sel.cursor, moves[ev.key]);
+                    const flat = weeks.flat();
+                    if (!flat.includes(next)) return;
+                    if (ev.shiftKey) { if (!sel.a) sel.a = sel.cursor; sel.b = next; }
+                    else { sel.a = sel.b = next; }
+                    sel.cursor = next;
+                    paintSelection();
+                    renderSelection();
+                    cursorTip();
+                } else if (ev.key === 'Enter' && sel.a) {
+                    ev.preventDefault();
+                    openSelection();
+                } else if (ev.key === 'Escape') {
+                    sel.a = sel.b = null;
+                    paintSelection();
+                    renderSelection();
+                }
+            });
+            return svg;
+
+            function cursorTip() {
+                const node = svg.querySelector('[data-date="' + sel.cursor + '"]');
+                if (!node) return;
+                const r = node.getBoundingClientRect();
+                showDayTip(sel.cursor, daily, r.right, r.bottom);
+            }
+        }
+
+        function paintSelection() {
+            document.querySelectorAll('.cal .cell.sel, .cal .cell.cursor').forEach((n) => n.classList.remove('sel', 'cursor'));
+            if (!sel.svg) return;
+            const lo = sel.a && sel.b ? (sel.a < sel.b ? sel.a : sel.b) : null;
+            const hi = sel.a && sel.b ? (sel.a < sel.b ? sel.b : sel.a) : null;
+            sel.svg.querySelectorAll('.cell').forEach((n) => {
+                const d = n.getAttribute('data-date');
+                if (lo && d >= lo && d <= hi) n.classList.add('sel');
+                if (d === sel.cursor && document.activeElement === sel.svg) n.classList.add('cursor');
+            });
+        }
+
+        function showDayTip(d, daily, x, y) {
+            const info = daily[d];
+            const rows = info
+                ? [{ value: A.formatMoney(info.money), text: info.count + '건 · ' + A.formatHours(info.hours) }]
+                : [{ value: '강의 없음', text: '' }];
+            const list = info ? info.lectureIds.map((id) => byId.get(id)).filter(Boolean).map((l) => (l.client || '') + ' · ' + (l.name || '')) : [];
+            showTip({ title: fullDay(d) + (d > state.today ? ' · 예정' : ''), rows, list }, x, y);
+        }
+
+        function renderSelection() {
+            const box = $('selection');
+            box.textContent = '';
+            if (!sel.a || !sel.b) {
+                box.textContent = '칸을 누르거나 끌어서 기간을 고르세요.';
+                return;
+            }
+            const s = A.rangeSummary(lectures, sel.a, sel.b, state.money);
+            const strong = document.createElement('strong');
+            strong.textContent = s.from === s.to ? fullDay(s.from) : fullDay(s.from) + ' ~ ' + dayLabel(s.to) + ' (' + s.days + '일)';
+            const text = document.createElement('span');
+            text.textContent = s.count
+                ? s.count + '건 · ' + A.formatMoney(s.money) + ' · ' + A.formatHours(s.hours) + (s.rate ? ' · 시간당 ' + A.formatMoney(s.rate) : '')
+                : '강의 없음';
+            box.append(strong, text);
+            if (s.count) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-secondary';
+                b.textContent = '강의 보기';
+                b.addEventListener('click', openSelection);
+                box.appendChild(b);
+            }
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'btn btn-secondary';
+            clear.textContent = '선택 해제';
+            clear.addEventListener('click', () => { sel.a = sel.b = null; paintSelection(); renderSelection(); });
+            box.appendChild(clear);
+        }
+
+        function openSelection() {
+            const s = A.rangeSummary(lectures, sel.a, sel.b, state.money);
+            openDrawer(s.from === s.to ? fullDay(s.from) + ' 강의' : fullDay(s.from) + ' ~ ' + dayLabel(s.to) + ' 강의', s.lectureIds);
+        }
+
+        // ================ 요일 ================
+        function renderWeekdays() {
+            const list = A.within(lectures, view.range.from, view.range.to);
+            const days = A.weekdayStats(list, state.money);
+            const weekend = days[5].count + days[6].count;
+            $('weekendDesc').textContent = list.length ? '주말 ' + weekend + '건 (' + A.formatPct(weekend / list.length) + ')' : '';
+
+            simpleBars($('weekdayCount'), days.map((d) => ({
+                label: d.name, value: d.count, show: d.count + '건',
+                tip: { title: d.name + '요일', rows: [{ value: d.count + '건', text: A.formatMoney(d.money) + ' · ' + A.formatHours(d.hours) }], ids: d.lectureIds, drawerTitle: d.name + '요일 강의' },
+            })), (v) => String(v), 'wc');
+            simpleBars($('weekdayRate'), days.map((d) => ({
+                label: d.name, value: d.rate, show: d.rate ? A.formatMoney(d.rate) : '-',
+                tip: { title: d.name + '요일 시간당 단가', rows: [{ value: d.rate ? A.formatMoney(d.rate) : '계산 불가', text: d.count + '건' }], ids: d.lectureIds, drawerTitle: d.name + '요일 강의' },
+            })), A.formatMoneyShort, 'wr');
+
+            $('weekdayTable').innerHTML = '<table><tr><th>요일</th><th>건수</th><th>시간</th><th>' + moneyWord() + '</th><th>시간당 단가</th></tr>' +
+                days.map((d) => '<tr><td>' + d.name + '</td><td>' + d.count + '</td><td>' + esc(A.formatHours(d.hours)) + '</td><td>' + esc(A.formatMoney(d.money)) + '</td><td>' + esc(d.rate ? A.formatMoney(d.rate) : '-') + '</td></tr>').join('') + '</table>';
+        }
+
+        function simpleBars(el, items, tickFmt, prefix) {
+            const W = Math.max(260, el.clientWidth || 400), H = 200;
+            const m = { l: 48, r: 8, t: 22, b: 26 };
+            const pw = W - m.l - m.r, ph = H - m.t - m.b;
+            if (!items.some((it) => it.value > 0)) { emptyChart(el, H, '이 기간에는 강의가 없습니다'); return; }
+            const ticks = A.niceTicks(Math.max(...items.map((it) => it.value)), 4);
+            const yMax = ticks[ticks.length - 1];
+            const yOf = (v) => m.t + ph - (v / yMax) * ph;
+            const slot = pw / items.length;
+            const barW = Math.min(24, slot * 0.6);
+            let maxI = 0;
+            items.forEach((it, i) => { if (it.value > items[maxI].value) maxI = i; });
+            let svg = yAxis(ticks, m.l, W - m.r, yOf, tickFmt);
+            items.forEach((it, i) => {
+                const cx = m.l + slot * i + slot / 2;
+                svg += '<path class="bar-cur grow" d="' + barPath(cx - barW / 2, yOf(it.value), barW, yOf(0) - yOf(it.value), 4) + '"/>';
+                if (i === maxI) svg += '<text class="vlabel" x="' + f1(cx) + '" y="' + f1(yOf(it.value) - 6) + '" text-anchor="middle">' + esc(it.show) + '</text>';
+                svg += '<text class="xlabel" x="' + f1(cx) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(it.label) + '</text>';
+                const key = prefix + ':' + i;
+                tips.set(key, it.tip);
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(it.label + '요일 ' + it.show) + '" x="' + f1(m.l + slot * i) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+            });
+            svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + f1(yOf(0)) + '" y2="' + f1(yOf(0)) + '" stroke="#cbd5e1"/>';
+            el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + svg + '</svg>';
+        }
+
+        // ================ 말풍선 ================
+        function showTip(t, x, y) {
+            const tip = $('tip');
+            tip.textContent = '';
+            if (t.title) {
+                const h = document.createElement('div');
+                h.className = 'tip-title';
+                h.textContent = t.title;
+                tip.appendChild(h);
+            }
+            (t.rows || []).forEach((r) => {
+                const row = document.createElement('div');
+                row.className = 'tip-row';
+                if (r.color) {
+                    const k = document.createElement('span');
+                    k.className = 'key';
+                    k.style.background = r.color;
+                    row.appendChild(k);
+                }
+                const b = document.createElement('b');
+                b.textContent = r.value;
+                row.appendChild(b);
+                if (r.text) {
+                    const s = document.createElement('span');
+                    s.className = 'muted';
+                    s.textContent = r.text + (r.muted ? ' · ' + r.muted : '');
+                    row.appendChild(s);
+                }
+                tip.appendChild(row);
+            });
+            if (t.list && t.list.length) {
+                const l = document.createElement('div');
+                l.className = 'tip-list';
+                l.textContent = t.list.slice(0, 3).join(' / ') + (t.list.length > 3 ? ' 외 ' + (t.list.length - 3) + '건' : '');
+                tip.appendChild(l);
+            }
+            tip.hidden = false;
+            const w = tip.offsetWidth, h = tip.offsetHeight;
+            let left = x + 14, top = y + 14;
+            if (left + w > window.innerWidth - 8) left = x - w - 14;
+            if (top + h > window.innerHeight - 8) top = y - h - 14;
+            tip.style.left = Math.max(8, left) + 'px';
+            tip.style.top = Math.max(8, top) + 'px';
+        }
+        let activeTip = null;
+        function hideTip() {
+            $('tip').hidden = true;
+            if (activeTip && activeTip.onShow) activeTip.onShow(false);
+            activeTip = null;
+        }
+        function tipFor(target) {
+            const node = target.closest && target.closest('[data-tip]');
+            return node ? { node, t: tips.get(node.getAttribute('data-tip')) } : null;
+        }
+        function activate(hit, x, y) {
+            if (activeTip && activeTip !== hit.t && activeTip.onShow) activeTip.onShow(false);
+            activeTip = hit.t;
+            if (hit.t.onShow) hit.t.onShow(true);
+            showTip(hit.t, x, y);
+        }
+        document.addEventListener('pointermove', (ev) => {
+            if (ev.target.closest && ev.target.closest('.cal')) return;
+            const hit = tipFor(ev.target);
+            if (hit && hit.t) activate(hit, ev.clientX, ev.clientY);
+            else if (activeTip) hideTip();
+        });
+        document.addEventListener('focusin', (ev) => {
+            const hit = tipFor(ev.target);
+            if (hit && hit.t) {
+                const r = hit.node.getBoundingClientRect();
+                activate(hit, r.left + r.width / 2, r.top);
+            }
+        });
+        document.addEventListener('focusout', (ev) => { if (tipFor(ev.target)) hideTip(); });
+        function openFromHit(hit) { if (hit && hit.t && hit.t.ids) openDrawer(hit.t.drawerTitle || hit.t.title, hit.t.ids); }
+        document.addEventListener('click', (ev) => { const hit = tipFor(ev.target); if (hit) openFromHit(hit); });
+        document.addEventListener('keydown', (ev) => {
+            if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('[data-tip]')) {
+                ev.preventDefault();
+                openFromHit(tipFor(ev.target));
+            }
+        });
+
+        // ================ 근거 서랍 ================
+        let drawerReturn = null;
+        function openDrawer(title, ids) {
+            hideTip();
+            const list = (ids || []).map((id) => byId.get(id)).filter(Boolean).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const sum = list.reduce((s, l) => s + A.moneyOf(l, state.money), 0);
+            const hours = list.reduce((s, l) => s + (Number(l.duration) || 0), 0);
+            $('drawerTitle').textContent = title;
+            $('drawerSum').textContent = list.length + '건 · ' + moneyWord() + ' ' + A.formatMoney(sum) + ' · ' + A.formatHours(hours);
+            const body = $('drawerBody');
+            body.textContent = '';
+            if (!list.length) {
+                const p = document.createElement('p');
+                p.className = 'drawer-sum';
+                p.style.padding = '1rem 0';
+                p.textContent = '해당하는 강의가 없습니다.';
+                body.appendChild(p);
+            }
+            list.forEach((l) => {
+                const row = document.createElement('div');
+                row.className = 'ev';
+                const date = document.createElement('span');
+                date.className = 'ev-date';
+                date.textContent = l.date ? l.date.slice(2).replace(/-/g, '.') : '-';
+                const name = document.createElement('span');
+                name.className = 'ev-name';
+                name.textContent = l.name || '(강의명 없음)';
+                if (l.date && l.date > state.today) name.appendChild(badge('예정', 'future'));
+                else if (S.isOutstanding(l)) name.appendChild(badge(l.paymentStatus === 'partial' ? '일부입금' : '입금 대기', l.paymentStatus));
+                const money = document.createElement('span');
+                money.className = 'ev-money';
+                money.textContent = A.formatMoney(A.moneyOf(l, state.money));
+                const meta = document.createElement('span');
+                meta.className = 'ev-meta';
+                meta.textContent = [l.client, l.audience, l.duration ? A.formatHours(l.duration) : '', l.contractor ? '계약 ' + l.contractor : ''].filter(Boolean).join(' · ');
+                const link = document.createElement('a');
+                link.className = 'ev-link';
+                link.href = '/lectures.html?edit=' + encodeURIComponent(l.id);
+                link.textContent = '수정 →';
+                row.append(date, name, money, meta, link);
+                body.appendChild(row);
+            });
+            drawerReturn = document.activeElement;
+            const drawer = $('drawer');
+            drawer.hidden = false;
+            $('drawerBackdrop').hidden = false;
+            requestAnimationFrame(() => drawer.classList.add('open'));
+            $('drawerClose').focus();
+        }
+        function badge(text, cls) {
+            const b = document.createElement('span');
+            b.className = 'badge ' + cls;
+            b.textContent = text;
+            return b;
+        }
+        function closeDrawer() {
+            const drawer = $('drawer');
+            drawer.classList.remove('open');
+            $('drawerBackdrop').hidden = true;
+            setTimeout(() => { drawer.hidden = true; }, reduceMotion ? 0 : 250);
+            if (drawerReturn && drawerReturn.focus) drawerReturn.focus();
+        }
+        $('drawerClose').addEventListener('click', closeDrawer);
+        $('drawerBackdrop').addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('drawer').hidden) closeDrawer(); });
+
+        // ================ 조작 ================
+        $('periodSelect').addEventListener('change', (ev) => { state.period = ev.target.value; render(); });
+        document.querySelectorAll('[data-money]').forEach((b) => b.addEventListener('click', () => {
+            state.money = b.dataset.money;
+            document.querySelectorAll('[data-money]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            render();
+        }));
+        $('compareToggle').addEventListener('change', (ev) => { state.compare = ev.target.checked; render(); });
+
+        let resizeTimer = null, lastWidth = window.innerWidth;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (!view || window.innerWidth === lastWidth) return;
+                lastWidth = window.innerWidth;
+                tips.clear();
+                renderMonthly();
+                renderCumulative();
+                renderCalendar();
+                renderWeekdays();
+            }, 150);
+        });
+
+        document.addEventListener('DOMContentLoaded', () => AilabAdmin.ready(load));
+    })();
+    </script>
+</body>
+</html>

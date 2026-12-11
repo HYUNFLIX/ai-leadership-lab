@@ -639,6 +639,8 @@
             .section-heading {
                 width: 100%;
                 justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 0.5rem;
             }
 
             .filter-group {
@@ -863,6 +865,7 @@
                         </svg>
                         강의 등록
                     </button>
+                    <a class="btn btn-secondary" id="statsLink" href="/lecture-stats.html">통계 자세히 →</a>
                 </div>
                 <div class="filters">
                     <div class="filter-group search-group">
@@ -1084,6 +1087,7 @@
                 selectDefaultYear();
                 updateSuggestions();
                 applyFilters();
+                openEditFromUrl();
             } catch (error) {
                 console.error('Load error:', error);
                 hideLoading();
@@ -1479,6 +1483,9 @@
             document.getElementById('sumHoursInline').textContent = ' · ' + s.sumHours.toLocaleString() + '시간';
             document.getElementById('outstandingBtn').setAttribute('aria-pressed',
                 document.getElementById('paymentFilter').value === 'outstanding' ? 'true' : 'false');
+            // 통계 화면으로 갈 때 지금 고른 연도를 가지고 간다
+            const year = document.getElementById('yearFilter').value;
+            document.getElementById('statsLink').href = '/lecture-stats.html' + (year === 'all' ? '?period=all' : '?period=' + encodeURIComponent(year));
         }
 
         // 미수금을 누르면 미수만 보고, 다시 누르면 전체로 돌아간다
@@ -1558,12 +1565,24 @@
         function selectDefaultYear() {
             if (defaultYearApplied) return;
             defaultYearApplied = true;
+            // 통계 화면에서 넘어오면 주소의 ?year=를 먼저 쓴다
+            const asked = new URLSearchParams(location.search).get('year');
             const thisYear = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 4);
             const select = document.getElementById('yearFilter');
-            if ([...select.options].some(o => o.value === thisYear)) {
-                select.value = thisYear;
+            const pick = [asked, thisYear].find(y => y && [...select.options].some(o => o.value === y));
+            if (pick) {
+                select.value = pick;
                 updateMonthFilter();
             }
+        }
+
+        // 통계 화면의 "수정 →"으로 넘어오면(?edit=<id>) 처음 한 번 그 강의 수정 창을 연다
+        let editParamHandled = false;
+        function openEditFromUrl() {
+            if (editParamHandled) return;
+            editParamHandled = true;
+            const id = new URLSearchParams(location.search).get('edit');
+            if (id && window.getLectures().some(l => l.id === id)) editLecture(id);
         }
 
         function updateYearFilter() {

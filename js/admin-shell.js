@@ -1,5 +1,5 @@
 /* 관리자 화면 공통 틀 — 로그인 화면, 토큰 관리, API 호출, 상단 메뉴, 알림.
- * 사용: <script src="/js/admin-shell.js" data-page="lectures | clients | visitors" defer></script>
+ * 사용: <script src="/js/admin-shell.js" data-page="lectures | stats | clients | visitors" defer></script>
  * 브라우저: window.AilabAdmin { ready, api, toast, signOut, user }
  * Node 테스트: require('../admin-shell.js') → { createSession }
  * 토큰은 localStorage 'ailab_tokens'에 { idToken, refreshToken, exp }로 둔다.
@@ -146,6 +146,7 @@
   // ================ 화면: 상단 메뉴·로그인 화면·알림 ================
   var PAGES = [
     { key: 'lectures', label: '강의 이력', href: '/lectures.html', title: '강의 이력 관리' },
+    { key: 'stats', label: '강의 통계', href: '/lecture-stats.html', title: '강의 통계' },
     { key: 'clients', label: '고객사', href: '/crm/', title: '고객사 관리' },
     { key: 'visitors', label: '방문자', href: '/crm/visitors.html', title: '방문자 통계' },
   ];
