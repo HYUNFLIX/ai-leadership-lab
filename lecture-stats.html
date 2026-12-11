@@ -309,6 +309,62 @@
         .fc-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6; }
         @media (max-width: 760px) { .fc-stats { grid-template-columns: 1fr 1fr; } .fc-stat b { font-size: 1.0625rem; } }
 
+        /* ================ 4단계: 연말 결산 ================ */
+        .head-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .story { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; color: #fff;
+            background: radial-gradient(120% 90% at 20% 0%, #4338ca 0%, #1e1b4b 55%, #0f0d2e 100%); }
+        .story[hidden] { display: none; }
+        .story-top { padding: 1rem 1.25rem 0; max-width: 960px; width: 100%; margin: 0 auto; }
+        .story-progress { display: flex; gap: 4px; }
+        .story-progress span { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.22); overflow: hidden; }
+        .story-progress i { display: block; height: 100%; width: 0; background: #fff; border-radius: 2px; }
+        .story-tools { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
+        .story-btn { border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-size: 0.875rem;
+            padding: 0.45rem 0.9rem; border-radius: 999px; cursor: pointer; }
+        .story-btn:hover:not(:disabled), .story-btn:focus-visible { background: rgba(255,255,255,0.2); outline: 2px solid #fff; outline-offset: 1px; }
+        .story-btn:disabled { opacity: 0.35; cursor: default; }
+        .story-stage { flex: 1; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 1rem 1.25rem; outline: none; }
+        .story-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 0.75rem 1rem 1.25rem; font-size: 0.875rem; color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
+        .scene { width: 100%; max-width: 760px; text-align: center; }
+        .scene-kicker { font-size: 0.9375rem; letter-spacing: 0.04em; color: #a5b4fc; margin-bottom: 0.75rem; }
+        .scene-title { font-size: clamp(2.25rem, 7vw, 4rem); font-weight: 800; line-height: 1.15; margin-bottom: 1rem; word-break: keep-all; }
+        .scene-title.persona { font-size: clamp(1.75rem, 5.5vw, 3rem); }
+        .scene-sub { font-size: 1.125rem; color: #e0e7ff; margin-bottom: 0.75rem; word-break: keep-all; }
+        .scene-line { font-size: clamp(1.0625rem, 2.6vw, 1.375rem); line-height: 1.6; color: #e0e7ff; word-break: keep-all; margin-top: 0.5rem; }
+        .scene-line.big { font-size: clamp(1.375rem, 4vw, 2.125rem); line-height: 1.5; color: #fff; }
+        .scene-line b { color: #fff; font-weight: 800; }
+        .scene-lines { display: flex; flex-direction: column; gap: 0.75rem; }
+        .scene-note { font-size: 0.875rem; color: rgba(224,231,255,0.7); margin-top: 1rem; word-break: keep-all; }
+        .scene-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.5rem; }
+        .scene-chips span { padding: 0.4rem 0.8rem; border-radius: 999px; background: rgba(255,255,255,0.12); font-size: 0.9375rem; }
+        .big-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0 1rem; }
+        .big-number b { display: block; font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+        .big-number span { color: #a5b4fc; font-size: 0.9375rem; }
+        .story-cal { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; margin: 1rem auto 1.25rem; max-width: 760px; }
+        .story-cal i { aspect-ratio: 1; border-radius: 2px; background: rgba(255,255,255,0.08); }
+        .story-cal i.none { background: none; }
+        .story-cal i.c1 { background: #6366f1; } .story-cal i.c2 { background: #818cf8; } .story-cal i.c3 { background: #a5b4fc; } .story-cal i.c4 { background: #e0e7ff; }
+        .story-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.5rem; height: 260px; margin: 1rem 0; }
+        .story-bar { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-width: 0; }
+        .story-bar .track { flex: 1; width: 100%; max-width: 28px; display: flex; align-items: flex-end; }
+        .story-bar .track i { display: block; width: 100%; background: linear-gradient(#e0e7ff, #818cf8); border-radius: 4px 4px 0 0; transform-origin: bottom; min-height: 2px; }
+        .story-bar .n { font-size: 0.875rem; font-weight: 700; min-height: 1.2em; font-variant-numeric: tabular-nums; }
+        .story-bar .m { font-size: 0.75rem; color: #a5b4fc; }
+        .story-evidence { margin-top: 1.5rem; border: 0; background: none; color: #c7d2fe; font: inherit; font-size: 0.875rem; text-decoration: underline; cursor: pointer; }
+        .story-evidence:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        .share-canvas { width: auto; max-width: 100%; max-height: 56vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); display: block; margin: 0 auto; }
+        .share-ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1rem; }
+        .share-ctrl .seg { background: rgba(255,255,255,0.1); }
+        .share-ctrl .seg button { color: #e0e7ff; }
+        .share-ctrl .seg button[aria-pressed="true"] { background: #fff; color: #1e1b4b; }
+        .share-ctrl .check { color: #e0e7ff; }
+        @media (max-width: 560px) {
+            .story-bars { gap: 0.2rem; height: 200px; }
+            .story-bar .m { font-size: 0.625rem; }
+            .story-cal { gap: 2px; }
+            .big-numbers { gap: 0.5rem; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .grow-x { animation: none; }
             .grow { animation: none; }
@@ -340,7 +396,10 @@
                     <h1 class="page-title">강의 통계</h1>
                     <p class="page-sub" id="pageSub">강의 이력을 읽어 계산합니다. 숫자나 막대를 누르면 그 숫자를 만든 강의가 보입니다.</p>
                 </div>
-                <a class="btn btn-secondary" href="/lectures.html" id="listLink">강의 이력으로</a>
+                <div class="head-actions">
+                    <button type="button" class="btn btn-primary" id="storyOpen" hidden>결산 보기</button>
+                    <a class="btn btn-secondary" href="/lectures.html" id="listLink">강의 이력으로</a>
+                </div>
             </div>
 
             <div class="controls" role="group" aria-label="보기 조건">
@@ -620,11 +679,28 @@
         <div class="drawer-body" id="drawerBody"></div>
     </aside>
 
+    <div class="story" id="story" role="dialog" aria-modal="true" aria-label="강의 결산" hidden>
+        <div class="story-top">
+            <div class="story-progress" id="storyProgress" aria-hidden="true"></div>
+            <div class="story-tools">
+                <button type="button" class="story-btn" id="storyPause" aria-pressed="false">❚❚ 멈춤</button>
+                <button type="button" class="story-btn" id="storyClose" aria-label="결산 닫기">닫기 ✕</button>
+            </div>
+        </div>
+        <div class="story-stage" id="storyStage" aria-live="polite"></div>
+        <div class="story-nav">
+            <button type="button" class="story-btn" id="storyPrev">← 이전</button>
+            <span id="storyCount"></span>
+            <button type="button" class="story-btn" id="storyNext">다음 →</button>
+        </div>
+    </div>
+
     <script src="js/lecture-stats.js?v=2"></script>
     <script src="js/lecture-keywords.js?v=1"></script>
     <script src="js/lecture-analytics.js?v=3"></script>
     <script src="js/lecture-forecast.js?v=1"></script>
     <script src="js/lecture-facts.js?v=1"></script>
+    <script src="js/lecture-story.js?v=1"></script>
     <script>
     (function () {
         const A = window.LectureAnalytics;
@@ -715,6 +791,7 @@
             renderWeekdays();
             renderPhase2();
             renderPhase3();
+            updateStoryButton();
         }
 
         // ================ 핵심 지표 ================
@@ -2124,6 +2201,274 @@
                 '였습니다. 차이 ' + A.formatDelta(bt.error, 'pct') + ', 실제가 예상 범위 ' + (bt.inside ? '안' : '밖') + '이었습니다.' +
                 (bt.inside ? '' : ' 자료가 짧아 범위가 실제보다 좁게 나올 수 있습니다.'));
         }
+
+        // ================ 연말 결산 스토리 ================
+        const St = window.LectureStory;
+        const SCENE_MS = 7000;
+        const story = { open: false, scenes: [], i: 0, data: null, paused: false, anim: null, opener: null, card: { size: 'portrait', clientNames: false } };
+
+        // 결산할 해: 연도를 골랐으면 그 해, 아니면 올해(자료가 없으면 가장 최근 해)
+        function storyYear() {
+            if (view && /^\d{4}$/.test(view.range.mode)) return view.range.mode;
+            const years = [...new Set(lectures.map((l) => (l.date || '').slice(0, 4)).filter((y) => /^\d{4}$/.test(y) && y <= state.today.slice(0, 4)))].sort();
+            return years.includes(state.today.slice(0, 4)) ? state.today.slice(0, 4) : years[years.length - 1];
+        }
+        function updateStoryButton() {
+            const y = storyYear();
+            const b = $('storyOpen');
+            b.hidden = !y;
+            if (y) b.textContent = y + ' 결산 보기';
+        }
+
+        function openStory() {
+            const year = storyYear();
+            if (!year) return;
+            story.data = St.storyData(lectures, year, state.today, state.money);
+            story.scenes = St.pickScenes(story.data, state.money);
+            if (!story.scenes.length) { AilabAdmin.toast(year + '년에는 강의가 없습니다.'); return; }
+            story.opener = document.activeElement;
+            story.open = true;
+            story.paused = reduceMotion;
+            $('story').hidden = false;
+            document.body.style.overflow = 'hidden';
+            $('storyProgress').textContent = '';
+            story.scenes.forEach(() => { const s = el('span'); s.appendChild(el('i')); $('storyProgress').appendChild(s); });
+            showScene(0);
+            $('storyClose').focus();
+        }
+
+        function closeStory() {
+            if (!story.open) return;
+            story.open = false;
+            if (story.anim) story.anim.cancel();
+            story.anim = null;
+            $('story').hidden = true;
+            $('storyStage').textContent = '';
+            document.body.style.overflow = '';
+            if (story.opener && story.opener.focus) story.opener.focus();
+        }
+
+        function setPaused(p) {
+            story.paused = p;
+            $('storyPause').textContent = p ? '▶ 재생' : '❚❚ 멈춤';
+            $('storyPause').setAttribute('aria-pressed', String(p));
+            if (story.anim) { if (p) story.anim.pause(); else story.anim.play(); }
+        }
+
+        function showScene(i) {
+            story.i = Math.max(0, Math.min(story.scenes.length - 1, i));
+            const sc = story.scenes[story.i];
+            // 진행 막대: 지난 장면은 가득, 앞 장면은 비움, 지금 장면은 시간에 따라 채움
+            if (story.anim) story.anim.cancel();
+            story.anim = null;
+            [...$('storyProgress').children].forEach((s, k) => { s.firstChild.style.width = k < story.i ? '100%' : '0%'; });
+            const last = story.i === story.scenes.length - 1;
+            const fill = $('storyProgress').children[story.i].firstChild;
+            if (last) fill.style.width = '100%';
+            else if (fill.animate) {
+                story.anim = fill.animate([{ width: '0%' }, { width: '100%' }], { duration: SCENE_MS, fill: 'forwards' });
+                story.anim.onfinish = () => { if (story.open) showScene(story.i + 1); };
+            }
+            setPaused(story.paused);
+            $('storyPrev').disabled = story.i === 0;
+            $('storyNext').disabled = last;
+            $('storyCount').textContent = (story.i + 1) + ' / ' + story.scenes.length;
+            const stage = $('storyStage');
+            stage.textContent = '';
+            const wrap = el('div', 'scene scene-' + sc.id);
+            wrap.appendChild(el('p', 'scene-kicker', sc.title));
+            (SCENES[sc.id] || (() => {}))(wrap, sc);
+            if (sc.lectureIds && sc.lectureIds.length && sc.id !== 'share') {
+                const ev = el('button', 'story-evidence', '이 숫자의 강의 ' + sc.lectureIds.length + '건 보기');
+                ev.type = 'button';
+                ev.addEventListener('click', () => { const ids = sc.lectureIds; closeStory(); openDrawer(story.data.year + ' 결산 · ' + sc.title, ids); });
+                wrap.appendChild(ev);
+            }
+            stage.appendChild(wrap);
+            enter(wrap.children, 90);
+        }
+
+        // 들어올 때 아래에서 떠오르기(움직임 줄이기 설정이면 생략)
+        function enter(nodes, step, from) {
+            if (reduceMotion) return;
+            [...nodes].forEach((n, k) => {
+                if (n.animate) n.animate([{ opacity: 0, transform: 'translateY(' + (from || 18) + 'px)' }, { opacity: 1, transform: 'none' }],
+                    { duration: 520, delay: k * step, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+            });
+        }
+        function countTo(node, value, unit, delay) {
+            const fmt = (v) => Math.round(v).toLocaleString('ko-KR') + unit;
+            node.textContent = fmt(value);
+            if (reduceMotion || !value) return;
+            const start = performance.now() + (delay || 0);
+            node.textContent = fmt(0);
+            const tick = (t) => {
+                const k = Math.max(0, Math.min(1, (t - start) / 1200));
+                node.textContent = fmt(value * (1 - Math.pow(1 - k, 3)));
+                if (k < 1 && story.open) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+        // 문장: 숫자가 든 팩트만 굵게
+        function lineNode(line, cls) {
+            const p = el('p', cls || 'scene-line');
+            (line.parts || []).forEach((x) => p.appendChild(x.fact && /\d/.test(x.fact.display) ? el('b', '', x.fact.display) : document.createTextNode(x.fact ? x.fact.display : x.text)));
+            return p;
+        }
+
+        const SCENES = {
+            summary(wrap, sc) {
+                wrap.appendChild(el('h2', 'scene-title', story.data.year + '년'));
+                const row = el('div', 'big-numbers');
+                sc.numbers.forEach((n, k) => {
+                    const cell = el('div', 'big-number');
+                    const v = el('b');
+                    cell.append(v, el('span', '', n.label));
+                    row.appendChild(cell);
+                    countTo(v, n.value, n.unit, k * 150);
+                });
+                wrap.appendChild(row);
+                wrap.appendChild(lineNode(sc.line));
+                if (story.data.scheduled) wrap.appendChild(el('p', 'scene-note', '예정된 강의 ' + story.data.scheduled + '건을 포함했습니다.'));
+            },
+            calendar(wrap, sc) {
+                const d = story.data;
+                const weeks = A.calendarWeeks(d.from, d.to);
+                const grid = el('div', 'story-cal');
+                grid.style.gridTemplateColumns = 'repeat(' + weeks.length + ', 1fr)';
+                const cells = [];
+                // 열 방향으로 흐르므로 주마다 월~일 7칸을 차례로 넣는다
+                weeks.forEach((w) => w.forEach((day) => {
+                    const c = el('i', day ? 'c' + Math.min(4, d.daily[day] || 0) : 'none');
+                    if (day && d.daily[day]) { c.title = fullDay(day) + ' · ' + d.daily[day] + '건'; cells.push({ c, day }); }
+                    grid.appendChild(c);
+                }));
+                wrap.appendChild(grid);
+                wrap.appendChild(lineNode(sc.line));
+                if (!reduceMotion) {
+                    cells.sort((a, b) => a.day.localeCompare(b.day)).forEach((x, k) => {
+                        x.c.animate([{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 300 + k * (2600 / Math.max(1, cells.length)), fill: 'backwards' });
+                    });
+                }
+            },
+            biggest(wrap, sc) {
+                const b = story.data.biggest;
+                wrap.appendChild(el('h2', 'scene-title', A.formatMoney(A.moneyOf(b, state.money))));
+                wrap.appendChild(el('p', 'scene-sub', (b.client || '').trim() + ' · ' + (b.name || '').trim()));
+                wrap.appendChild(el('p', 'scene-note', sc.detail + ' · 관리자 화면에서만 보입니다(공유 카드에는 금액을 넣지 않음)'));
+            },
+            busiest(wrap, sc) {
+                const ul = el('div', 'scene-lines');
+                sc.lines.forEach((ln) => ul.appendChild(lineNode(ln)));
+                wrap.appendChild(ul);
+            },
+            top_client(wrap, sc) {
+                const top = story.data.clients[0];
+                wrap.appendChild(el('h2', 'scene-title', top.name));
+                wrap.appendChild(lineNode(sc.line));
+                if (sc.others.length) wrap.appendChild(el('p', 'scene-note', '그다음: ' + sc.others.map((c) => c.name + ' ' + c.count + '번').join(' · ')));
+            },
+            rhythm(wrap, sc) {
+                const box = el('div', 'story-bars');
+                const max = Math.max(1, ...sc.months.map((m) => m.count));
+                const bars = [];
+                sc.months.forEach((m) => {
+                    const col = el('div', 'story-bar');
+                    const n = el('span', 'n', m.count ? String(m.count) : '');
+                    const bar = el('i');
+                    bar.style.height = (m.count / max) * 100 + '%';
+                    if (!m.count) bar.style.minHeight = '0';
+                    col.append(n, el('div', 'track'), el('span', 'm', m.month + '월'));
+                    col.children[1].appendChild(bar);
+                    col.title = m.month + '월 ' + m.count + '건';
+                    box.appendChild(col);
+                    bars.push(bar);
+                });
+                wrap.appendChild(box);
+                wrap.appendChild(el('p', 'scene-line', '달마다 강의한 횟수'));
+                if (!reduceMotion) bars.forEach((b, k) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 420, delay: 300 + k * 160, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }));
+            },
+            new_clients(wrap, sc) {
+                const v = el('h2', 'scene-title');
+                wrap.appendChild(v);
+                countTo(v, sc.value, '곳', 200);
+                wrap.appendChild(lineNode(sc.line));
+            },
+            persona(wrap, sc) {
+                wrap.appendChild(el('h2', 'scene-title persona', sc.persona.title));
+                const chips = el('div', 'scene-chips');
+                sc.persona.reasons.forEach((r) => chips.appendChild(el('span', '', r)));
+                wrap.appendChild(chips);
+                wrap.appendChild(el('p', 'scene-note', '강의 기록으로 규칙에 따라 정한 별명입니다.'));
+            },
+            one_line(wrap, sc) {
+                wrap.appendChild(lineNode(sc.line, 'scene-line big'));
+            },
+            share(wrap) {
+                const canvas = el('canvas', 'share-canvas');
+                canvas.setAttribute('role', 'img');
+                const ctrl = el('div', 'share-ctrl');
+                const seg = el('div', 'seg');
+                [['portrait', '세로 1080×1350'], ['landscape', '가로 1200×630']].forEach(([k, label]) => {
+                    const b = el('button', '', label);
+                    b.type = 'button';
+                    b.setAttribute('aria-pressed', String(story.card.size === k));
+                    b.addEventListener('click', () => { story.card.size = k; [...seg.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+                    seg.appendChild(b);
+                });
+                const lab = el('label', 'check');
+                const cb = el('input');
+                cb.type = 'checkbox';
+                cb.checked = story.card.clientNames;
+                cb.addEventListener('change', () => { story.card.clientNames = cb.checked; draw(); });
+                lab.append(cb, ' 고객사 이름 넣기(상위 5곳)');
+                const save = el('button', 'btn btn-primary', 'PNG 저장');
+                save.type = 'button';
+                save.addEventListener('click', () => {
+                    canvas.toBlob((blob) => {
+                        if (!blob) return;
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = story.data.year + '-강의결산-' + (story.card.size === 'portrait' ? '세로' : '가로') + '.png';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                    }, 'image/png');
+                });
+                ctrl.append(seg, lab, save);
+                wrap.append(canvas, ctrl, el('p', 'scene-note', '공개용 카드라 금액은 넣지 않습니다. 고객사 이름은 고를 때만 들어갑니다.'));
+                const font = getComputedStyle(document.body).fontFamily;
+                function draw() {
+                    const c = St.drawCard(canvas, story.data, { size: story.card.size, clientNames: story.card.clientNames, font, footer: location.host });
+                    canvas.setAttribute('aria-label', c.title + ' 카드: ' + c.stats.map((s) => s.label + ' ' + s.value).join(', ') + ', ' + c.persona);
+                }
+                draw();
+                // 글꼴이 늦게 오면 한 번 더 그린다
+                if (document.fonts && document.fonts.load) document.fonts.load('800 40px Pretendard').then(() => { if (story.open && canvas.isConnected) draw(); }, () => {});
+            },
+        };
+
+        $('storyOpen').addEventListener('click', openStory);
+        $('storyClose').addEventListener('click', closeStory);
+        $('storyPrev').addEventListener('click', () => showScene(story.i - 1));
+        $('storyNext').addEventListener('click', () => showScene(story.i + 1));
+        $('storyPause').addEventListener('click', () => setPaused(!story.paused));
+        document.addEventListener('keydown', (ev) => {
+            if (!story.open) return;
+            const inForm = ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName);
+            if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); closeStory(); }
+            else if (ev.key === 'ArrowRight' && !inForm) { ev.preventDefault(); showScene(story.i + 1); }
+            else if (ev.key === 'ArrowLeft' && !inForm) { ev.preventDefault(); showScene(story.i - 1); }
+            else if (ev.key === ' ' && !inForm && !(ev.target && ev.target.tagName === 'BUTTON')) { ev.preventDefault(); setPaused(!story.paused); }
+            else if (ev.key === 'Tab') {
+                // 결산 화면 안에서만 초점이 돈다
+                const f = [...$('story').querySelectorAll('button:not([disabled]), input, [tabindex="0"]')].filter((n) => n.offsetParent !== null);
+                if (!f.length) return;
+                if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+                else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+            }
+        }, true);
 
         // ================ 말풍선 ================
         function showTip(t, x, y) {
