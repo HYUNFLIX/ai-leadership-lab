@@ -37,13 +37,61 @@
   // 고객사 이름 정리는 키워드 사전(lecture-keywords.js)에 있다
   const normalizeClient = Keywords.normalizeClient;
 
+  // 달 글자 'YYYY-MM' 다루기
+  function addMonthKey(key, n) {
+    const t = Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1 + n;
+    const y = Math.floor(t / 12), m = t - y * 12 + 1;
+    return y + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function monthEnd(key) {
+    const d = new Date(Date.UTC(Number(key.slice(0, 4)), Number(key.slice(5, 7)), 0)).getUTCDate();
+    return key + '-' + (d < 10 ? '0' : '') + d;
+  }
+  function monthCount(a, b) { return (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7)) + 1; }
+  // "2026년", "2026년 3~8월", "2025년 11월 ~ 2026년 2월"
+  function monthSpanLabel(a, b) {
+    const ya = a.slice(0, 4), yb = b.slice(0, 4), ma = Number(a.slice(5, 7)), mb = Number(b.slice(5, 7));
+    if (a === b) return ya + '년 ' + ma + '월';
+    if (ya === yb) return ma === 1 && mb === 12 ? ya + '년' : ya + '년 ' + ma + '~' + mb + '월';
+    return ya + '년 ' + ma + '월 ~ ' + yb + '년 ' + mb + '월';
+  }
+  const CUSTOM_MODE = /^(\d{4}-\d{2})~(\d{4}-\d{2})$/;
+
+  // 시간 막대로 고른 달 구간 'YYYY-MM~YYYY-MM'. 끝 달 마지막 날까지 그리고, 오늘이 안에 있으면 지표는 오늘까지 센다.
+  // 비교는 바로 앞의 같은 길이(달 수) 구간, 오늘까지면 그 구간의 같은 날까지
+  function customRange(mode, today) {
+    const m = CUSTOM_MODE.exec(mode);
+    let a = m[1], b = m[2];
+    if (a > b) { const t = a; a = b; b = t; }
+    const n = monthCount(a, b);
+    const from = a + '-01', spanTo = monthEnd(b);
+    const to = today >= from && today < spanTo ? today : spanTo;
+    const partial = to !== spanTo;
+    const shiftTo = (k) => {
+      const key = addMonthKey(b, k), end = monthEnd(key);
+      if (!partial) return end;
+      const cand = key + to.slice(7);
+      return cand > end ? end : cand;
+    };
+    const pa = addMonthKey(a, -n), pb = addMonthKey(b, -n);
+    return {
+      mode: a + '~' + b, from, to, spanFrom: from, spanTo, months: n,
+      prev: { from: pa + '-01', to: shiftTo(-n) },
+      prev2: { from: addMonthKey(a, -2 * n) + '-01', to: shiftTo(-2 * n) },
+      prevSpan: { from: pa + '-01', to: monthEnd(pb) },
+      label: monthSpanLabel(a, b) + (partial ? ' (오늘까지)' : ''),
+      prevLabel: monthSpanLabel(pa, pb) + (partial ? ' 같은 기간' : ''),
+    };
+  }
+
   // ================ 기간 ================
-  // mode: 'YYYY'(그 해) | 'recent'(최근 12개월) | 'all'(전체)
+  // mode: 'YYYY'(그 해) | 'recent'(최근 12개월) | 'all'(전체) | 'YYYY-MM~YYYY-MM'(시간 막대로 고른 달 구간)
   // 돌려주는 값
   //   from~to         지표를 세는 구간. 올해는 오늘까지만 센다(작년 같은 기간과 맞추려고)
   //   spanFrom~spanTo 차트·달력이 그리는 구간. 올해도 12월 31일까지(예정 강의 포함)
   //   prev, prev2     비교 구간과 그 앞 구간(재의뢰율의 작년 값 계산용). 전체 보기는 null
   function periodRange(mode, lectures, today) {
+    if (CUSTOM_MODE.test(mode || '')) return customRange(mode, today);
     if (mode === 'recent') {
       const from = addDays(today, -364);
       const prev = { from: addDays(from, -365), to: addDays(from, -1) };
@@ -757,7 +805,7 @@
     clientStats, pareto, clientFlow, cohorts, followUps, isDirect, contractorStats, contractorFlows,
     rateList, quantile, boxStats, histogram, lengthBuckets, monthlyMedianRate, rateExtremes,
     groupStats, audienceStats, topicStats, regionStats, topWords, AGING, aging, TAX_TYPES, taxSummary, netFlow,
-    isDate, shiftYear,
+    isDate, shiftYear, addMonthKey, monthEnd, monthCount, monthSpanLabel, CUSTOM_MODE,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LectureAnalytics = api;

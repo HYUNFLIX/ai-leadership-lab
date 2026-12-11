@@ -342,3 +342,36 @@ test('taxSummary · netFlow: 원천징수 유형별 세액, 월별 입금·미�
   assert.equal(flow[4].paid, 1000000);
   assert.equal(flow[11].upcoming, Math.round(3000000 * 0.967));
 });
+
+test('periodRange: 시간 막대로 고른 달 구간은 바로 앞 같은 길이와 비교한다', () => {
+  // TODAY(2026-06-30)가 끝 달 안에 있으면 지표는 오늘까지, 비교도 앞 구간의 같은 날까지
+  const r = A.periodRange('2026-03~2026-08', L, TODAY);
+  assert.equal(r.from, '2026-03-01');
+  assert.equal(r.to, TODAY);
+  assert.equal(r.spanTo, '2026-08-31');
+  assert.equal(r.months, 6);
+  assert.deepEqual(r.prev, { from: '2025-09-01', to: '2026-02-28' });
+  assert.deepEqual(r.prevSpan, { from: '2025-09-01', to: '2026-02-28' });
+  assert.equal(r.label, '2026년 3~8월 (오늘까지)');
+  assert.equal(r.prevLabel, '2025년 9월 ~ 2026년 2월 같은 기간');
+
+  // 다 지난 구간: 끝 달 마지막 날까지, 비교 구간도 달 끝까지
+  const past = A.periodRange('2025-11~2026-02', L, TODAY);
+  assert.equal(past.to, '2026-02-28');
+  assert.deepEqual(past.prev, { from: '2025-07-01', to: '2025-10-31' });
+  assert.deepEqual(past.prev2, { from: '2025-03-01', to: '2025-06-30' });
+  assert.equal(past.label, '2025년 11월 ~ 2026년 2월');
+
+  // 순서가 뒤집혀 와도 바로잡는다, 한 달짜리
+  assert.equal(A.periodRange('2026-02~2025-11', L, TODAY).mode, '2025-11~2026-02');
+  assert.equal(A.periodRange('2026-04~2026-04', L, TODAY).label, '2026년 4월');
+  assert.equal(A.periodRange('2025-01~2025-12', L, TODAY).label, '2025년');
+});
+
+test('달 글자 도우미', () => {
+  assert.equal(A.addMonthKey('2026-01', -1), '2025-12');
+  assert.equal(A.addMonthKey('2025-12', 1), '2026-01');
+  assert.equal(A.addMonthKey('2026-03', -27), '2023-12');
+  assert.equal(A.monthEnd('2024-02'), '2024-02-29');
+  assert.equal(A.monthCount('2025-11', '2026-02'), 4);
+});

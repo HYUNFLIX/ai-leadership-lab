@@ -481,7 +481,7 @@
         .hb i.later { background: rgba(255, 255, 255, 0.12); }
         .hb:hover i { background: #e0e7ff; }
         .hb b { position: absolute; left: -3px; right: -3px; bottom: var(--h); border-top: 2px dashed rgba(255, 255, 255, 0.55); }
-        .hb small { font-size: 10px; line-height: 1; color: #a5b4fc; }
+        .hb small { font-size: 10px; line-height: 1; color: #a5b4fc; white-space: nowrap; }
         @keyframes rise { from { transform: scaleY(0); } }
 
         .odo, .odo-ch { display: inline-block; height: 1.15em; line-height: 1.15em; vertical-align: top; overflow: hidden; white-space: pre; }
@@ -567,6 +567,47 @@
             .hb i, .todo-row.warn .todo-dot, .month-pick.on, .kpi-meter i { animation: none; }
             .odo-strip { transition: none; }
         }
+
+        /* ================ 7단계: 시간 막대 ================ */
+        .scrub { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+            padding: 0.75rem 1.1rem 0.4rem; margin-bottom: 1rem; }
+        .scrub-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin-bottom: 0.6rem; font-size: 0.8125rem; color: var(--text-secondary); }
+        .scrub-k { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+        .scrub-head b { font-size: 0.9375rem; color: var(--text-primary); }
+        .scrub-info { font-variant-numeric: tabular-nums; }
+        .scrub-hint { margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
+        .scrub-track { position: relative; height: 52px; margin: 0 6px; touch-action: none; user-select: none; cursor: pointer; }
+        .scrub-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+        .scrub-bars i { flex: 1; min-width: 0; height: var(--h, 0); background: #cbd5e1; border-radius: 3px 3px 0 0;
+            transition: background 0.25s, height 0.6s cubic-bezier(.34,1.56,.64,1); }
+        .scrub-bars i.in { background: var(--accent); }
+        .scrub-bars i.future { opacity: 0.45; }
+        .scrub-today { position: absolute; top: -6px; bottom: 0; width: 0; border-left: 1.5px dashed #f59e0b; pointer-events: none; }
+        .scrub-today.end em { left: auto; right: 4px; }
+        .scrub-today em { position: absolute; top: -2px; left: 4px; font-style: normal; font-size: 10px; font-weight: 600; color: #b45309; white-space: nowrap; }
+        .scrub-win { position: absolute; top: -5px; bottom: -5px; left: var(--l, 0); width: var(--w, 100%); border-radius: 8px;
+            background: rgba(99, 102, 241, 0.08); box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.6); cursor: grab;
+            transition: left 0.5s cubic-bezier(.34,1.56,.64,1), width 0.5s cubic-bezier(.34,1.56,.64,1), background 0.2s; }
+        .scrub-win:hover { background: rgba(99, 102, 241, 0.13); }
+        .scrub.dragging .scrub-win { transition: none; cursor: grabbing; background: rgba(99, 102, 241, 0.16); }
+        .scrub.dragging .scrub-track { cursor: grabbing; }
+        .scrub-h { position: absolute; top: 50%; width: 12px; height: 32px; margin-top: -16px; border-radius: 6px; background: #fff;
+            box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(15, 23, 42, 0.2); cursor: ew-resize; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+        .scrub-h::before { content: ''; position: absolute; inset: -10px -12px; }
+        .scrub-h::after { content: ''; position: absolute; left: 4px; right: 4px; top: 10px; bottom: 10px; border-left: 1px solid #a5b4fc; border-right: 1px solid #a5b4fc; }
+        .scrub-h.l { left: -7px; }
+        .scrub-h.r { right: -7px; }
+        .scrub-h:hover, .scrub.dragging .scrub-h { transform: scaleY(1.15); }
+        .scrub-h:focus-visible, .scrub-win:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+        .scrub-axis { position: relative; height: 16px; margin: 6px 6px 0; font-size: 11px; color: var(--text-muted); }
+        .scrub-axis span { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid var(--border-color); white-space: nowrap; line-height: 16px; }
+        .kpi-grid.settled .hb i, .kpi-grid.settled .kpi-meter i { animation: none; }
+        @media (max-width: 1100px) {
+            .scrub-hint { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .scrub-win, .scrub-bars i, .scrub-h { transition: none; }
+        }
     </style>
 </head>
 <body>
@@ -607,6 +648,24 @@
                 <label class="check"><input type="checkbox" id="compareToggle" checked> 비교 기간 함께 보기</label>
                 <span class="compare-label" id="compareLabel"></span>
             </div>
+
+            <section class="scrub" id="scrub" aria-label="기간 고르기 막대">
+                <div class="scrub-head">
+                    <span class="scrub-k">기간</span>
+                    <b id="scrubLabel"></b>
+                    <span class="scrub-info" id="scrubInfo"></span>
+                    <span class="scrub-hint">창을 끌어 옮기고, 양 끝을 끌어 늘이거나 줄이세요</span>
+                </div>
+                <div class="scrub-track" id="scrubTrack" hidden>
+                    <div class="scrub-bars" id="scrubBars" aria-hidden="true"></div>
+                    <span class="scrub-today" id="scrubToday" hidden aria-hidden="true"><em>오늘</em></span>
+                    <div class="scrub-win" id="scrubWin" tabindex="0" role="slider" aria-label="기간 창 옮기기" aria-valuemin="0">
+                        <span class="scrub-h l" id="scrubL" tabindex="0" role="slider" aria-label="시작 달" aria-valuemin="0"></span>
+                        <span class="scrub-h r" id="scrubR" tabindex="0" role="slider" aria-label="끝 달" aria-valuemin="0"></span>
+                    </div>
+                </div>
+                <div class="scrub-axis" id="scrubAxis" aria-hidden="true"></div>
+            </section>
 
             <div class="stat-group" id="g-overview" data-label="개요" data-desc="올해 큰 숫자, 지금 챙길 것, 자동으로 고른 문장">
             <section class="kpi-grid" id="kpiGrid" aria-label="핵심 지표" data-toc="핵심 지표"></section>
@@ -924,7 +983,7 @@
     <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js" integrity="sha384-C2iskrW/uPW46KzOjrvJIQo4YkV8lkD+QS0CrDN18IIPIpT/g2USu8bTP3nvmIAD" crossorigin="anonymous"></script>
     <script src="js/lecture-stats.js?v=2"></script>
     <script src="js/lecture-keywords.js?v=1"></script>
-    <script src="js/lecture-analytics.js?v=3"></script>
+    <script src="js/lecture-analytics.js?v=4"></script>
     <script src="js/lecture-forecast.js?v=1"></script>
     <script src="js/lecture-facts.js?v=1"></script>
     <script src="js/lecture-story.js?v=1"></script>
@@ -977,31 +1036,35 @@
             sel.add(new Option('전체 기간', 'all'));
             const asked = new URLSearchParams(location.search).get('period');
             const thisYear = state.today.slice(0, 4);
-            const pick = [asked, thisYear, years[0], 'all'].find((v) => v && [...sel.options].some((o) => o.value === v));
+            const pick = asked && A.CUSTOM_MODE.test(asked) ? asked : [asked, thisYear, years[0], 'all'].find((v) => v && [...sel.options].some((o) => o.value === v));
             sel.value = pick;
             state.period = pick;
         }
 
         // ================ 전체 그리기 ================
-        function render() {
+        // 기간에 맞춰 값을 계산하고 머리 줄(비교 글자·주소)만 맞춘다. 시간 막대를 끄는 동안에도 부른다
+        function computeView() {
             const range = A.periodRange(state.period, lectures, state.today);
             // 비교 구간: 연도 보기는 한 해 전 1~12월, 최근 12개월은 그 전 12개월. 자료가 하나도 없으면 비교하지 않는다
             const yearMode = /^\d{4}$/.test(range.mode);
             const prevSpan = !range.prev ? null : yearMode
                 ? { from: (Number(range.mode) - 1) + '-01-01', to: (Number(range.mode) - 1) + '-12-31' }
-                : range.prev;
-            const prevHasData = !!prevSpan && A.within(lectures, prevSpan.from, prevSpan.to).length > 0;
+                : (range.prevSpan || range.prev);
+            const firstMonth = (A.periodRange('all', lectures, state.today).from || '').slice(0, 7);
+            const partialPrev = !!prevSpan && A.CUSTOM_MODE.test(range.mode) && firstMonth > prevSpan.from.slice(0, 7);
+            const prevHasData = !!prevSpan && !partialPrev && A.within(lectures, prevSpan.from, prevSpan.to).length > 0;
             const compare = state.compare && prevHasData;
-            const k = A.kpis(lectures, range, state.money, state.today);
+            // 앞 구간 자료가 덜 찼으면 지표도 비교 없이(재의뢰율 등이 몇 달치로 잘못 나오지 않게)
+            const k = A.kpis(lectures, partialPrev ? Object.assign({}, range, { prev: null, prev2: null }) : range, state.money, state.today);
 
             // 차트 구간: 올해는 12월까지(예정 포함)
             const months = A.monthBuckets(lectures, range.spanFrom, range.spanTo, state.money, state.today);
             const prevMonths = compare ? A.monthBuckets(lectures, prevSpan.from, prevSpan.to, state.money, state.today) : null;
             const spanList = A.within(lectures, range.spanFrom, range.spanTo);
             view = { range, compare, k, months, prevMonths, spanList };
-            tips.clear();
 
             $('compareLabel').textContent = !range.prev ? '전체 기간은 비교하지 않습니다'
+                : partialPrev ? '앞 기간(' + range.prevLabel.replace(' 같은 기간', '') + ')은 자료가 다 있지 않아 비교하지 않습니다'
                 : !prevHasData ? '비교할 ' + (yearMode ? (Number(range.mode) - 1) + '년' : '앞 기간') + ' 자료가 없습니다'
                 : compare ? '비교: ' + range.prevLabel : '';
             $('compareToggle').disabled = !prevHasData;
@@ -1009,9 +1072,16 @@
             const url = new URL(location.href);
             url.searchParams.set('period', state.period);
             history.replaceState(null, '', url);
+            syncPeriodSelect();
+        }
 
+        function render() {
+            computeView();
+            tips.clear();
+            const { range, k, compare } = view;
             renderKpis(k.items, compare);
             renderScheduleNote(range);
+            renderScrub();
             renderMonthly();
             renderCumulative();
             renderCalendar();
@@ -1021,6 +1091,204 @@
             updateStoryButton();
             sweepBars();
             buildToc();
+        }
+
+        // ================ 시간 막대 ================
+        // 자료가 있는 모든 달을 작은 막대로 깔고, 그 위 창을 끌어 기간을 고른다.
+        // 끄는 동안에는 위쪽 숫자만 바로 바꾸고(가볍게), 손을 떼면 아래 차트까지 모두 새 기간으로 움직인다
+        const sc = { keys: [], s0: 0, s1: 0, drag: null, moved: false, keyTimer: 0 };
+
+        function scrubDomain() {
+            const all = A.periodRange('all', lectures, state.today);
+            let a = all.spanFrom.slice(0, 7), b = all.spanTo.slice(0, 7);
+            const t = state.today.slice(0, 7);
+            if (t > b) b = t;
+            if (view && view.range) {
+                if (view.range.spanFrom.slice(0, 7) < a) a = view.range.spanFrom.slice(0, 7);
+                if (view.range.spanTo.slice(0, 7) > b) b = view.range.spanTo.slice(0, 7);
+            }
+            return A.monthKeys(a + '-01', b + '-01');
+        }
+
+        // 고른 칸을 기간 글자로: 한 해 1~12월이면 그 해 보기, 아니면 'YYYY-MM~YYYY-MM'
+        function scrubMode(a, b) {
+            const ka = sc.keys[a], kb = sc.keys[b];
+            if (ka.slice(5) === '01' && kb.slice(5) === '12' && ka.slice(0, 4) === kb.slice(0, 4)
+                && [...$('periodSelect').options].some((o) => o.value === ka.slice(0, 4))) return ka.slice(0, 4);
+            return ka + '~' + kb;
+        }
+
+        function renderScrub() {
+            const keys = scrubDomain();
+            const track = $('scrubTrack');
+            const buckets = A.monthBuckets(lectures, keys[0] + '-01', A.monthEnd(keys[keys.length - 1]), state.money, state.today);
+            const max = Math.max(1, ...buckets.map((b) => b.money));
+            const bars = $('scrubBars');
+            if (bars.children.length !== keys.length || sc.keys[0] !== keys[0]) {
+                bars.textContent = '';
+                keys.forEach(() => bars.appendChild(el('i')));
+            }
+            sc.keys = keys;
+            const nowKey = state.today.slice(0, 7);
+            buckets.forEach((b, i) => {
+                const bar = bars.children[i];
+                bar.style.setProperty('--h', (b.money ? Math.max(4, (b.money / max) * 100) : 0) + '%');
+                bar.classList.toggle('future', b.key > nowKey);
+                bar.title = monthLabel(b.key) + ' · ' + b.count + '건 · ' + A.formatMoney(b.money);
+            });
+            // 눈금: 해가 바뀌는 달과 오늘
+            const axis = $('scrubAxis');
+            axis.textContent = '';
+            keys.forEach((k, i) => {
+                if (k.slice(5) !== '01' && i !== 0) return;
+                const t = el('span', '', k.slice(0, 4) + (k.slice(5) === '01' ? '' : '.' + Number(k.slice(5))));
+                t.style.left = (i / keys.length) * 100 + '%';
+                axis.appendChild(t);
+            });
+            const ti = keys.indexOf(nowKey);
+            if (ti >= 0) {
+                const frac = (ti + Number(state.today.slice(8, 10)) / 31) / keys.length;
+                const line = $('scrubToday');
+                line.hidden = false;
+                line.style.left = frac * 100 + '%';
+                line.classList.toggle('end', frac > 0.9);
+            }
+            // 지금 기간을 창으로
+            const r = view.range;
+            const clampI = (k) => Math.max(0, Math.min(keys.length - 1, keys.indexOf(k) < 0 ? (k < keys[0] ? 0 : keys.length - 1) : keys.indexOf(k)));
+            sc.s0 = clampI(r.spanFrom.slice(0, 7));
+            sc.s1 = clampI(r.spanTo.slice(0, 7));
+            placeScrub();
+            track.hidden = false;
+        }
+
+        function placeScrub() {
+            const n = sc.keys.length;
+            const win = $('scrubWin');
+            win.style.setProperty('--l', (sc.s0 / n) * 100 + '%');
+            win.style.setProperty('--w', ((sc.s1 - sc.s0 + 1) / n) * 100 + '%');
+            [...$('scrubBars').children].forEach((b, i) => b.classList.toggle('in', i >= sc.s0 && i <= sc.s1));
+            const a = sc.keys[sc.s0], b = sc.keys[sc.s1];
+            const text = A.monthSpanLabel(a, b);
+            $('scrubL').setAttribute('aria-valuenow', sc.s0);
+            $('scrubL').setAttribute('aria-valuetext', '시작 ' + monthLabel(a));
+            $('scrubR').setAttribute('aria-valuenow', sc.s1);
+            $('scrubR').setAttribute('aria-valuetext', '끝 ' + monthLabel(b));
+            win.setAttribute('aria-valuenow', sc.s0);
+            win.setAttribute('aria-valuetext', text);
+            ['scrubL', 'scrubR', 'scrubWin'].forEach((id) => $(id).setAttribute('aria-valuemax', n - 1));
+            renderScrubText();
+        }
+
+        function renderScrubText() {
+            if (!view) return;
+            const r = view.range;
+            const get = (id) => (view.k.items.find((it) => it.id === id) || {});
+            $('scrubLabel').textContent = r.label;
+            const n = r.mode === 'recent' ? 12 : r.months || A.monthCount(r.spanFrom.slice(0, 7), r.spanTo.slice(0, 7));
+            $('scrubInfo').textContent = n + '달 · ' + (get('count').display || '0건') + ' · ' + (get('revenue').display || '0원');
+        }
+
+        // 칸을 바꿨을 때: 기간 글자를 새로 정하고 위쪽 숫자만 바로 다시 그린다
+        function scrubSet(a, b) {
+            if (a === sc.s0 && b === sc.s1) return;
+            sc.s0 = a; sc.s1 = b;
+            sc.moved = true;
+            state.period = scrubMode(a, b);
+            computeView();
+            renderKpis(view.k.items, view.compare);
+            renderScheduleNote(view.range);
+            placeScrub();
+        }
+        function scrubCommit() {
+            if (!sc.moved) return;
+            sc.moved = false;
+            render();
+        }
+
+        (function bindScrub() {
+            const track = $('scrubTrack');
+            const idxAt = (x) => {
+                const r = track.getBoundingClientRect();
+                return Math.max(0, Math.min(sc.keys.length - 1, Math.floor(((x - r.left) / r.width) * sc.keys.length)));
+            };
+            track.addEventListener('pointerdown', (ev) => {
+                if (ev.button !== 0 || !sc.keys.length) return;
+                const i = idxAt(ev.clientX);
+                const h = ev.target.closest('.scrub-h');
+                if (h) sc.drag = { type: h.id === 'scrubL' ? 'l' : 'r' };
+                else if (ev.target.closest('.scrub-win')) sc.drag = { type: 'move', grab: i - sc.s0 };
+                else {
+                    // 창 밖을 누르면 창(길이 그대로)을 그 달 가운데로 옮긴다
+                    const w = sc.s1 - sc.s0;
+                    const a = Math.max(0, Math.min(sc.keys.length - 1 - w, i - Math.floor(w / 2)));
+                    scrubSet(a, a + w);
+                    sc.drag = { type: 'move', grab: i - a };
+                }
+                track.setPointerCapture(ev.pointerId);
+                $('scrub').classList.add('dragging');
+                hideTip();
+                ev.preventDefault();
+            });
+            track.addEventListener('pointermove', (ev) => {
+                if (!sc.drag) return;
+                const i = idxAt(ev.clientX);
+                if (sc.drag.type === 'l') scrubSet(Math.min(i, sc.s1), sc.s1);
+                else if (sc.drag.type === 'r') scrubSet(sc.s0, Math.max(i, sc.s0));
+                else {
+                    const w = sc.s1 - sc.s0;
+                    const a = Math.max(0, Math.min(sc.keys.length - 1 - w, i - sc.drag.grab));
+                    scrubSet(a, a + w);
+                }
+            });
+            const end = () => {
+                if (!sc.drag) return;
+                sc.drag = null;
+                $('scrub').classList.remove('dragging');
+                scrubCommit();
+            };
+            track.addEventListener('pointerup', end);
+            track.addEventListener('pointercancel', end);
+
+            // 키보드: 손잡이는 ←/→로 한 달(Shift는 석 달), PageUp/Down은 열두 달. 창은 통째로 옮긴다
+            const onKey = (which) => (ev) => {
+                const n = sc.keys.length;
+                const step = ev.shiftKey ? 3 : 1;
+                let d = 0;
+                if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') d = -step;
+                else if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') d = step;
+                else if (ev.key === 'PageDown') d = -12;
+                else if (ev.key === 'PageUp') d = 12;
+                else if (ev.key === 'Home') d = -n;
+                else if (ev.key === 'End') d = n;
+                else return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (which === 'l') scrubSet(Math.max(0, Math.min(sc.s1, sc.s0 + d)), sc.s1);
+                else if (which === 'r') scrubSet(sc.s0, Math.max(sc.s0, Math.min(n - 1, sc.s1 + d)));
+                else {
+                    const w = sc.s1 - sc.s0;
+                    const a = Math.max(0, Math.min(n - 1 - w, sc.s0 + d));
+                    scrubSet(a, a + w);
+                }
+                clearTimeout(sc.keyTimer);
+                sc.keyTimer = setTimeout(scrubCommit, 450);
+            };
+            $('scrubL').addEventListener('keydown', onKey('l'));
+            $('scrubR').addEventListener('keydown', onKey('r'));
+            $('scrubWin').addEventListener('keydown', (ev) => { if (ev.target === $('scrubWin')) onKey('move')(ev); });
+        })();
+
+        // 고른 기간이 목록에 없으면(직접 고른 구간) 맨 위에 넣어 보여 준다
+        function syncPeriodSelect() {
+            const sel = $('periodSelect');
+            [...sel.options].forEach((o) => { if (o.dataset.custom && o.value !== state.period) o.remove(); });
+            if (![...sel.options].some((o) => o.value === state.period)) {
+                const o = new Option('직접 고름: ' + view.range.label.replace(' (오늘까지)', ''), state.period);
+                o.dataset.custom = '1';
+                sel.add(o, 0);
+            }
+            sel.value = state.period;
         }
 
         // ================ 핵심 지표 ================
@@ -1079,6 +1347,7 @@
                 odometer(value, item.display, item.id + ':' + state.money);
             });
             grid.appendChild(todoCard(byKey.outstanding, compare));
+            if (!grid.dataset.once) { grid.dataset.once = '1'; setTimeout(() => grid.classList.add('settled'), 1800); }
         }
 
         // 큰 카드 아래 달별 막대: 올해 막대 + 작년 같은 달 점선. 막대마다 말풍선과 근거 강의
@@ -1109,7 +1378,10 @@
                 }
                 const mo = Number(b.key.slice(5, 7));
                 const multiYear = months[0].key.slice(0, 4) !== months[months.length - 1].key.slice(0, 4);
-                col.append(area, el('small', '', multiYear && (mo === 1 || i === 0) ? b.key.slice(2, 4) + '.' + mo : String(mo)));
+                // 달이 많으면 석 달마다만 적는다(해가 바뀌는 달은 늘 적음)
+                const yearMark = multiYear && (mo === 1 || i === 0);
+                const show = yearMark || months.length <= 14 || mo % 3 === 1;
+                col.append(area, el('small', '', !show ? '\u00a0' : yearMark ? b.key.slice(2, 4) + '.' + mo : String(mo)));
                 const rows = [{ value: A.formatMoney(b.money), text: monthLabel(b.key), muted: b.count + '건' }];
                 if (p) rows.push({ value: A.formatMoney(p.money), text: monthLabel(p.key) + ' (점선)' });
                 tips.set(key, { title: moneyWord(), rows, ids: b.lectureIds, drawerTitle: monthLabel(b.key) + ' 강의' });
@@ -3294,6 +3566,7 @@
                 renderWeekdays();
                 renderPhase2();
                 renderPhase3();
+                renderScrub();
                 sweepBars();
                 setHeadH();
             }, 150);
