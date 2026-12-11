@@ -89,8 +89,8 @@
         .chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
         .chart-title { font-size: 1rem; font-weight: 700; }
         .chart-desc { font-size: 0.8125rem; color: var(--text-muted); }
-        .legend { display: flex; gap: 1rem; font-size: 0.8125rem; color: var(--text-secondary); }
-        .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.8125rem; color: var(--text-secondary); }
+        .legend span { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
         .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
         .legend i.line { height: 2px; width: 14px; border-radius: 1px; }
         .chart { position: relative; width: 100%; }
@@ -265,6 +265,50 @@
             .data-table .hide-sm { display: none; }
         }
 
+        /* ================ 3단계: 한눈에 보기 · 대상 · 돈 · 예상 ================ */
+        .insights { margin-bottom: 1.5rem; }
+        .insights ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+        .insight { display: flex; gap: 0.6rem; align-items: baseline; width: 100%; text-align: left; border: 0; background: none; font: inherit; color: var(--text-primary); padding: 0.45rem 0.5rem; border-radius: 6px; line-height: 1.55; font-size: 0.9375rem; }
+        button.insight { cursor: pointer; }
+        button.insight:hover, button.insight:focus-visible { background: var(--bg-secondary); outline: none; }
+        .insight .n { color: var(--text-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; flex: none; width: 1rem; }
+        .insight b { font-weight: 700; }
+        .insight .go { margin-left: auto; color: var(--text-muted); font-size: 0.8125rem; flex: none; padding-left: 0.5rem; }
+
+        .words { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .word { border: 1px solid var(--border-color); background: #fff; border-radius: 999px; padding: 0.3rem 0.7rem; font: inherit; font-size: 0.8125rem; color: var(--text-primary); cursor: pointer; }
+        .word small { color: var(--text-muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+        .word:hover, .word:focus-visible { border-color: var(--accent); outline: none; }
+        .word.w3 { font-size: 0.9375rem; font-weight: 600; }
+        .word.w2 { font-size: 0.875rem; }
+
+        .tax-total { margin-top: 0.75rem; font-size: 0.875rem; color: var(--text-secondary); }
+        .tax-total b { color: var(--text-primary); }
+        .data-table tr.clickable { cursor: pointer; }
+        .data-table tr.clickable:hover td, .data-table tr.clickable:focus-visible td { background: var(--bg-secondary); }
+        .data-table tr.clickable:focus-visible { outline: none; }
+
+        .fc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+        .fc-stat { background: var(--bg-secondary); border-radius: var(--radius); padding: 0.75rem 0.9rem; border: 0; text-align: left; font: inherit; color: inherit; }
+        button.fc-stat { cursor: pointer; }
+        button.fc-stat:hover, button.fc-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+        .fc-stat span { display: block; font-size: 0.8125rem; color: var(--text-secondary); }
+        .fc-stat b { display: block; font-size: 1.25rem; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+        .fc-stat small { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem; }
+        .chart .band { fill: var(--accent); fill-opacity: 0.14; }
+        .chart .line-booked { fill: none; stroke: var(--accent2); stroke-width: 2; stroke-linejoin: round; }
+        .chart .line-base { fill: none; stroke: var(--compare); stroke-width: 2; stroke-linejoin: round; }
+        .chart .bar-due { fill: var(--accent2); }
+        .chart .bar-up { fill: var(--compare); }
+        .goal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; margin-bottom: 0.5rem; }
+        .goal input { width: 7.5rem; text-align: right; }
+        .goal-out { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.7; }
+        .goal-out b { color: var(--text-primary); }
+        .backtest { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); font-size: 0.8125rem; color: var(--text-secondary); line-height: 1.7; }
+        .backtest b { color: var(--text-primary); }
+        .fc-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.6; }
+        @media (max-width: 760px) { .fc-stats { grid-template-columns: 1fr 1fr; } .fc-stat b { font-size: 1.0625rem; } }
+
         @media (prefers-reduced-motion: reduce) {
             .grow-x { animation: none; }
             .grow { animation: none; }
@@ -311,6 +355,14 @@
 
             <section class="kpi-grid" id="kpiGrid" aria-label="핵심 지표"></section>
             <p class="note" id="scheduleNote"></p>
+
+            <section class="section card chart-card insights" id="insightCard" hidden>
+                <div class="chart-head">
+                    <h2 class="chart-title">한눈에 보기</h2>
+                    <span class="chart-desc">문장을 누르면 근거 강의가 보입니다</span>
+                </div>
+                <ol id="insightList"></ol>
+            </section>
 
             <section class="section row-2">
                 <div class="card chart-card">
@@ -468,6 +520,90 @@
                     <div class="ext-cols" id="rateExtremes"></div>
                 </div>
             </section>
+
+            <!-- ================ 3단계: 대상 · 장소 · 주제 ================ -->
+            <h2 class="group-title">대상 · 장소 · 주제<small id="kwNote">자유 입력을 키워드 사전(js/lecture-keywords.js)으로 묶었습니다</small></h2>
+            <section class="section row-half">
+                <div class="card chart-card">
+                    <div class="chart-head"><h3 class="chart-title" id="audTitle">대상별</h3></div>
+                    <div class="hbars" id="audRows"></div>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head"><h3 class="chart-title" id="regTitle">지역별</h3></div>
+                    <div class="chips" id="regChips"></div>
+                    <div class="hbars" id="regRows"></div>
+                </div>
+            </section>
+            <section class="section row-half">
+                <div class="card chart-card">
+                    <div class="chart-head"><h3 class="chart-title" id="topicTitle">주제별</h3></div>
+                    <div class="hbars" id="topicRows"></div>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h3 class="chart-title">강의명에 자주 쓴 말</h3>
+                        <span class="chart-desc">2번 이상 나온 말 · 숫자 = 강의 수 · AI는 거의 모든 강의에 있어 뺐습니다</span>
+                    </div>
+                    <div class="words" id="wordCloud"></div>
+                </div>
+            </section>
+
+            <!-- ================ 3단계: 돈 흐름 · 세금 ================ -->
+            <h2 class="group-title">돈 흐름 · 세금<small>일부 입금은 전액 미수로 봅니다</small></h2>
+            <section class="section row-half">
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h3 class="chart-title">미수 경과</h3>
+                        <span class="chart-desc" id="agingDesc">오늘 기준 · 전체 기간</span>
+                    </div>
+                    <div class="chart" id="agingChart"></div>
+                    <p class="chart-desc" id="agingNote"></p>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h3 class="chart-title" id="taxTitle">원천징수 유형별</h3>
+                        <span class="chart-desc">강의료 기준 · 종합소득세 준비용</span>
+                    </div>
+                    <div class="table-scroll" id="taxTable"></div>
+                    <p class="tax-total" id="taxTotal"></p>
+                </div>
+            </section>
+            <section class="section card chart-card">
+                <div class="chart-head">
+                    <h3 class="chart-title" id="netFlowTitle">월별 실지급액</h3>
+                    <div class="legend" id="netFlowLegend"></div>
+                </div>
+                <div class="chart" id="netFlowChart"></div>
+                <details class="table-view"><summary>표로 보기</summary><div class="table-scroll" id="netFlowTable"></div></details>
+            </section>
+
+            <!-- ================ 3단계: 다음 해 예상 ================ -->
+            <h2 class="group-title"><span id="fcTitle">다음 해 예상</span><small id="fcSub"></small></h2>
+            <section class="section card chart-card">
+                <div class="fc-stats" id="fcStats"></div>
+                <div class="chart-head">
+                    <h3 class="chart-title">누적 <span class="mw">매출</span> 예상 범위</h3>
+                    <div class="legend" id="fcLegend"></div>
+                </div>
+                <div class="chart" id="fcChart"></div>
+                <p class="fc-note" id="fcNote"></p>
+            </section>
+            <section class="section row-half">
+                <div class="card chart-card">
+                    <div class="chart-head">
+                        <h3 class="chart-title">시나리오 3개</h3>
+                        <span class="chart-desc" id="scenDesc"></span>
+                    </div>
+                    <div class="hbars" id="scenRows"></div>
+                    <details class="table-view"><summary>달별로 보기</summary><div class="table-scroll" id="scenTable"></div></details>
+                </div>
+                <div class="card chart-card">
+                    <div class="chart-head"><h3 class="chart-title">목표에서 거꾸로 계산</h3></div>
+                    <label class="goal">목표 <input class="form-control" type="number" id="goalInput" min="100" step="500" inputmode="numeric"> 만 원</label>
+                    <div class="goal-out" id="goalOut"></div>
+                    <div class="backtest" id="backtest"></div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -485,7 +621,10 @@
     </aside>
 
     <script src="js/lecture-stats.js?v=2"></script>
-    <script src="js/lecture-analytics.js?v=2"></script>
+    <script src="js/lecture-keywords.js?v=1"></script>
+    <script src="js/lecture-analytics.js?v=3"></script>
+    <script src="js/lecture-forecast.js?v=1"></script>
+    <script src="js/lecture-facts.js?v=1"></script>
     <script>
     (function () {
         const A = window.LectureAnalytics;
@@ -515,6 +654,7 @@
                 const out = await AilabAdmin.api('/lectures');
                 lectures = (out.items || []).slice();
                 byId = new Map(lectures.map((l) => [l.id, l]));
+                fcCache = {};
                 fillPeriods();
                 render();
             } catch (e) {
@@ -574,6 +714,7 @@
             renderCalendar();
             renderWeekdays();
             renderPhase2();
+            renderPhase3();
         }
 
         // ================ 핵심 지표 ================
@@ -1068,11 +1209,11 @@
             $('weekendDesc').textContent = list.length ? '주말 ' + weekend + '건 (' + A.formatPct(weekend / list.length) + ')' : '';
 
             simpleBars($('weekdayCount'), days.map((d) => ({
-                label: d.name, value: d.count, show: d.count + '건',
+                label: d.name, value: d.count, show: d.count + '건', aria: d.name + '요일 ' + d.count + '건',
                 tip: { title: d.name + '요일', rows: [{ value: d.count + '건', text: A.formatMoney(d.money) + ' · ' + A.formatHours(d.hours) }], ids: d.lectureIds, drawerTitle: d.name + '요일 강의' },
             })), (v) => String(v), 'wc');
             simpleBars($('weekdayRate'), days.map((d) => ({
-                label: d.name, value: d.rate, show: d.rate ? A.formatMoney(d.rate) : '-',
+                label: d.name, value: d.rate, show: d.rate ? A.formatMoney(d.rate) : '-', aria: d.name + '요일 시간당 ' + (d.rate ? A.formatMoney(d.rate) : '없음'),
                 tip: { title: d.name + '요일 시간당 단가', rows: [{ value: d.rate ? A.formatMoney(d.rate) : '계산 불가', text: d.count + '건' }], ids: d.lectureIds, drawerTitle: d.name + '요일 강의' },
             })), A.formatMoneyShort, 'wr');
 
@@ -1100,7 +1241,7 @@
                 svg += '<text class="xlabel" x="' + f1(cx) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(it.label) + '</text>';
                 const key = prefix + ':' + i;
                 tips.set(key, it.tip);
-                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(it.label + '요일 ' + it.show) + '" x="' + f1(m.l + slot * i) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(it.aria || (it.label + ' ' + it.show)) + '" x="' + f1(m.l + slot * i) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
             });
             svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + f1(yOf(0)) + '" y2="' + f1(yOf(0)) + '" stroke="#cbd5e1"/>';
             el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + svg + '</svg>';
@@ -1638,6 +1779,352 @@
             });
         }
 
+        // ================ 3단계 공통 ================
+        const Fc = window.LectureForecast;
+        const Fx = window.LectureFacts;
+        let fcCache = {};
+        const GOAL_KEY = 'ailab.stats.goal';   // 목표 금액(만 원). 이 브라우저에만 저장
+        function goalWon() {
+            let v = 0;
+            try { v = Number(localStorage.getItem(GOAL_KEY)); } catch (e) { v = 0; }
+            return v > 0 ? v * 10000 : 1e8;
+        }
+        // 예상은 기간 선택과 관계없이 전체 자료로 계산한다. 금액 기준·목표가 같으면 다시 돌리지 않는다
+        function getForecast() {
+            const goal = goalWon();
+            const key = state.money + ':' + goal;
+            if (!fcCache[key]) {
+                const f = Fc.forecast(lectures, state.today, state.money, { goal });
+                fcCache[key] = { f, bt: f ? Fc.backtest(lectures, f.target, state.money) : null };
+            }
+            return fcCache[key];
+        }
+
+        function renderPhase3() {
+            const fc = getForecast();
+            renderInsights(fc.f);
+            renderKeywords();
+            renderAging();
+            renderTax();
+            renderNetFlow();
+            renderForecast(fc);
+        }
+
+        // ================ 한눈에 보기 ================
+        function renderInsights(f) {
+            const facts = Fx.buildFacts(lectures, view.range, state.money, state.today, { forecast: f });
+            const list = Fx.insights(facts, 5);
+            const box = $('insightList');
+            box.textContent = '';
+            $('insightCard').hidden = !list.length;
+            list.forEach((it, i) => {
+                const jump = it.id === 'forecast';
+                const clickable = jump || it.lectureIds.length > 0;
+                const node = el(clickable ? 'button' : 'div', 'insight');
+                node.appendChild(el('span', 'n', String(i + 1)));
+                const body = el('span');
+                // 숫자가 든 팩트만 굵게(“매출”, “늘었” 같은 말은 보통 글자로)
+                it.parts.forEach((p) => body.appendChild(p.fact && /\d/.test(p.fact.display) ? el('b', '', p.fact.display) : document.createTextNode(p.fact ? p.fact.display : p.text)));
+                node.appendChild(body);
+                if (clickable) {
+                    node.type = 'button';
+                    node.appendChild(el('span', 'go', jump ? '예상 보기 ↓' : it.lectureIds.length + '건 →'));
+                    node.addEventListener('click', () => {
+                        if (jump) $('fcTitle').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                        else openDrawer(it.text, it.lectureIds);
+                    });
+                }
+                const li = el('li');
+                li.appendChild(node);
+                box.appendChild(li);
+            });
+        }
+
+        // ================ 대상 · 장소 · 주제 ================
+        function groupRows(box, rows, prefix) {
+            box.textContent = '';
+            if (!rows.length) { box.appendChild(el('p', 'empty-note', '이 기간에는 강의가 없습니다.')); return; }
+            const max = Math.max(1, ...rows.map((r) => r.money));
+            rows.forEach((r, i) => {
+                const key = prefix + ':' + i;
+                const vague = /적지 않음|알 수 없음|^기타/.test(r.name);
+                const rate = r.rate ? A.formatMoney(r.rate) : '-';
+                tips.set(key, {
+                    title: r.name,
+                    rows: [
+                        { value: A.formatMoney(r.money), text: '비중 ' + A.formatPct(r.share) },
+                        { value: r.count + '건', text: A.formatHours(r.hours) + ' · 시간당 ' + rate },
+                    ],
+                    ids: r.lectureIds, drawerTitle: r.name + ' 강의',
+                });
+                box.appendChild(hbarRow({
+                    name: r.name, value: r.money, max, cls: vague ? 'other' : '', valText: A.formatMoneyShort(r.money), tipKey: key,
+                    meta: r.count + '건 · ' + A.formatPct(r.share) + ' · 시간당 ' + rate,
+                    label: r.name + ' ' + A.formatMoney(r.money) + ', ' + r.count + '건, 시간당 ' + rate,
+                }));
+            });
+        }
+
+        function renderKeywords() {
+            const list = windowList();
+            $('kwNote').textContent = view.range.label + ' 기준 · 자유 입력을 키워드 사전(js/lecture-keywords.js)으로 묶었습니다';
+            $('audTitle').textContent = '대상별 ' + moneyWord();
+            $('regTitle').textContent = '지역별 ' + moneyWord();
+            $('topicTitle').textContent = '주제별 ' + moneyWord();
+            groupRows($('audRows'), A.audienceStats(list, state.money), 'au');
+            const reg = A.regionStats(list, state.money);
+            groupRows($('regRows'), reg.rows, 'rg');
+            const chips = $('regChips');
+            chips.textContent = '';
+            if (reg.known) {
+                [['수도권', 'var(--accent)'], ['지방', 'var(--accent2)'], ['온라인', 'var(--compare)']].forEach((c) => {
+                    const chip = el('span', 'chip');
+                    const i = el('i');
+                    i.style.background = c[1];
+                    chip.append(i, c[0] + ' ', el('b', '', A.formatPct(reg.areaShare[c[0]] || 0)));
+                    chips.appendChild(chip);
+                });
+                chips.appendChild(el('span', 'chip', '건수 기준 · 장소를 알 수 있는 ' + reg.known + '건'));
+            }
+            groupRows($('topicRows'), A.topicStats(list, state.money), 'tp');
+
+            const box = $('wordCloud');
+            box.textContent = '';
+            const words = A.topWords(list, state.money, 24);
+            if (!words.length) { box.appendChild(el('p', 'empty-note', '두 번 이상 나온 말이 없습니다.')); return; }
+            const maxC = words[0].count;
+            words.forEach((w) => {
+                const b = el('button', 'word' + (w.count >= maxC * 0.6 ? ' w3' : w.count >= maxC * 0.3 ? ' w2' : ''), w.word);
+                b.type = 'button';
+                b.appendChild(el('small', '', String(w.count)));
+                b.title = w.count + '건 · ' + A.formatMoney(w.money);
+                b.setAttribute('aria-label', '"' + w.word + '"가 들어간 강의 ' + w.count + '건, ' + A.formatMoney(w.money));
+                b.addEventListener('click', () => openDrawer('강의명에 "' + w.word + '"가 들어간 강의', w.lectureIds));
+                box.appendChild(b);
+            });
+        }
+
+        // ================ 미수 경과 ================
+        function renderAging() {
+            const ag = A.aging(lectures, state.today, state.money);
+            $('agingDesc').textContent = '오늘 기준 · 전체 기간' + (ag.count ? ' · ' + ag.count + '건 ' + A.formatMoney(ag.total) : '');
+            if (!ag.count) emptyChart($('agingChart'), 200, '강의일이 지난 미수가 없습니다');
+            else simpleBars($('agingChart'), ag.buckets.map((b) => ({
+                label: b.label, value: b.money, show: A.formatMoney(b.money),
+                aria: '미수 ' + b.label + ' ' + b.count + '건, ' + A.formatMoney(b.money),
+                tip: { title: '강의 후 ' + b.label, rows: [{ value: A.formatMoney(b.money), text: b.count + '건' }], ids: b.lectureIds, drawerTitle: '미수 · 강의 후 ' + b.label },
+            })), A.formatMoneyShort, 'ag');
+            $('agingNote').textContent = ag.upcoming.count
+                ? '강의 전이라 아직 받을 때가 아닌 미입금 ' + ag.upcoming.count + '건(' + A.formatMoney(ag.upcoming.money) + ')은 뺐습니다.'
+                : '';
+        }
+
+        // ================ 원천징수 ================
+        function renderTax() {
+            const t = A.taxSummary(windowList());
+            $('taxTitle').textContent = '원천징수 유형별 · ' + view.range.label;
+            const box = $('taxTable');
+            box.textContent = '';
+            $('taxTotal').textContent = '';
+            if (!t.rows.length) { box.appendChild(el('p', 'empty-note', '이 기간에는 강의료가 있는 강의가 없습니다.')); return; }
+            const tb = el('table', 'data-table');
+            const head = tb.insertRow();
+            ['유형', '건수', '강의료', '세액', '실지급액'].forEach((h) => head.appendChild(el('th', '', h)));
+            t.rows.forEach((r) => {
+                const tr = tb.insertRow();
+                tr.className = 'clickable';
+                tr.tabIndex = 0;
+                tr.setAttribute('role', 'button');
+                tr.setAttribute('aria-label', r.label + ' ' + r.count + '건, 강의료 ' + A.formatMoney(r.fee) + ', 세액 ' + A.formatMoney(r.tax));
+                const name = el('td', '', r.label);
+                if (r.key === 'vat') name.appendChild(el('span', 'sub', '세액 칸은 더 받은 부가세'));
+                tr.appendChild(name);
+                [r.count + '건', A.formatMoney(r.fee), r.tax ? A.formatMoney(r.tax) : '-', A.formatMoney(r.net)].forEach((v) => tr.appendChild(el('td', '', v)));
+                const open = () => openDrawer(r.label + ' 강의 · ' + view.range.label, r.lectureIds);
+                tr.addEventListener('click', open);
+                tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } });
+            });
+            const sum = tb.insertRow();
+            [el('td', '', '합계'), el('td', '', t.rows.reduce((s, r) => s + r.count, 0) + '건'), el('td', '', A.formatMoney(t.fee)), el('td', '', ''), el('td', '', A.formatMoney(t.net))]
+                .forEach((td) => { td.style.fontWeight = '700'; sum.appendChild(td); });
+            box.appendChild(tb);
+            $('taxTotal').append('원천징수된 세액(지방소득세 포함) 합계 ', el('b', '', A.formatMoney(t.withheld)), ' — 종합소득세 신고 때 이미 낸 세금으로 맞춰 볼 금액입니다. 실지급액이 비어 있는 강의는 강의료에서 계산했습니다.');
+        }
+
+        // ================ 월별 실지급액 ================
+        function renderNetFlow() {
+            const r = view.range;
+            const rows = A.netFlow(lectures, r.spanFrom, r.spanTo, state.today);
+            const box = $('netFlowChart');
+            $('netFlowTitle').textContent = '월별 실지급액 · ' + r.label.replace(' (오늘까지)', '');
+            $('netFlowLegend').innerHTML = legendHtml([{ label: '입금 완료', color: 'var(--accent)' }, { label: '미수', color: 'var(--accent2)' }, { label: '예정(강의 전)', color: 'var(--compare)' }]);
+            const H = 230;
+            const totalOf = (x) => x.paid + x.due + x.upcoming;
+            if (!rows.some((x) => totalOf(x) > 0)) { emptyChart(box, H, '이 기간에는 강의가 없습니다'); $('netFlowTable').textContent = ''; return; }
+            const W = Math.max(280, box.clientWidth || 600);
+            const m = { l: 52, r: 8, t: 22, b: 28 };
+            const pw = W - m.l - m.r, ph = H - m.t - m.b;
+            const ticks = A.niceTicks(Math.max(...rows.map(totalOf)), 4);
+            const yMax = ticks[ticks.length - 1];
+            const yOf = (v) => m.t + ph - (v / yMax) * ph;
+            const slot = pw / rows.length;
+            const barW = Math.min(24, slot * 0.6);
+            const labels = xLabels(rows.map((x) => x.key), slot);
+            let svg = yAxis(ticks, m.l, W - m.r, yOf, A.formatMoneyShort);
+            rows.forEach((x, i) => {
+                const cx = m.l + slot * i + slot / 2, bx = cx - barW / 2;
+                const segs = [['paid', 'bar-cur'], ['due', 'bar-due'], ['upcoming', 'bar-up']].filter((s) => x[s[0]] > 0);
+                let acc = 0;
+                segs.forEach((s, j) => {
+                    const bottom = yOf(acc) - (j ? 2 : 0);
+                    acc += x[s[0]];
+                    const top = yOf(acc);
+                    const h = Math.max(0, bottom - top);
+                    if (j === segs.length - 1) svg += '<path class="' + s[1] + ' grow" d="' + barPath(bx, top, barW, h, Math.min(4, h)) + '"/>';
+                    else svg += '<rect class="' + s[1] + ' grow" x="' + f1(bx) + '" y="' + f1(top) + '" width="' + f1(barW) + '" height="' + f1(h) + '"/>';
+                });
+                if (labels[i]) svg += '<text class="xlabel" x="' + f1(cx) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(labels[i]) + '</text>';
+                const key = 'nf:' + i;
+                tips.set(key, {
+                    title: monthLabel(x.key) + ' 실지급액',
+                    rows: [
+                        { color: 'var(--accent)', value: A.formatMoney(x.paid), text: '입금 완료' },
+                        { color: 'var(--accent2)', value: A.formatMoney(x.due), text: '미수' },
+                        { color: 'var(--compare)', value: A.formatMoney(x.upcoming), text: '예정(강의 전)' },
+                    ],
+                    ids: x.lectureIds, drawerTitle: monthLabel(x.key) + ' 강의',
+                });
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="' + (x.lectureIds.length ? 0 : -1) + '" role="button" aria-label="' + esc(monthLabel(x.key) + ' 입금 ' + A.formatMoney(x.paid) + ', 미수 ' + A.formatMoney(x.due) + ', 예정 ' + A.formatMoney(x.upcoming)) + '" x="' + f1(m.l + slot * i) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+            });
+            svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + f1(yOf(0)) + '" y2="' + f1(yOf(0)) + '" stroke="#cbd5e1"/>';
+            box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="월별 실지급액: 입금 완료, 미수, 예정">' + svg + '</svg>';
+            $('netFlowTable').innerHTML = '<table><tr><th>월</th><th>입금 완료</th><th>미수</th><th>예정</th><th>합계</th></tr>' +
+                rows.map((x) => '<tr><td>' + esc(monthLabel(x.key)) + '</td><td>' + esc(A.formatMoney(x.paid)) + '</td><td>' + esc(A.formatMoney(x.due)) + '</td><td>' + esc(A.formatMoney(x.upcoming)) + '</td><td>' + esc(A.formatMoney(totalOf(x))) + '</td></tr>').join('') + '</table>';
+        }
+
+        // ================ 다음 해 예상 ================
+        function renderForecast(fc) {
+            const f = fc.f;
+            document.querySelectorAll('.mw').forEach((n) => { n.textContent = moneyWord(); });
+            const stats = $('fcStats');
+            stats.textContent = '';
+            if (!f) {
+                $('fcTitle').textContent = '다음 해 예상';
+                $('fcSub').textContent = '';
+                emptyChart($('fcChart'), 260, '예상에 쓸 지난 연도 자료가 없습니다');
+                ['fcLegend', 'fcNote', 'scenRows', 'scenTable', 'goalOut', 'backtest', 'scenDesc'].forEach((id) => { $(id).textContent = ''; });
+                return;
+            }
+            const T = f.target, mc = f.mc;
+            $('fcTitle').textContent = T + '년 예상';
+            $('fcSub').textContent = '전체 기간 자료로 계산 · 위의 기간 선택과 관계없음 · ' + moneyWord() + ' 기준';
+            const baseIds = A.within(lectures, f.base + '-01-01', f.base + '-12-31').map((l) => l.id);
+            const stat = (label, value, small, ids, title) => {
+                const n = el(ids && ids.length ? 'button' : 'div', 'fc-stat');
+                n.append(el('span', '', label), el('b', '', value), el('small', '', small));
+                if (ids && ids.length) { n.type = 'button'; n.addEventListener('click', () => openDrawer(title, ids)); }
+                stats.appendChild(n);
+            };
+            stat('이미 잡힌 강의', A.formatMoney(f.booked.total), f.booked.count + '건 · ' + T + '년 날짜로 등록', f.booked.lectureIds, T + '년 날짜로 잡힌 강의');
+            stat('가운데값 (P50)', A.formatMoney(mc.total.p50), '강의 약 ' + Math.round(mc.count.p50) + '건');
+            stat('예상 범위 (P10~P90)', A.formatMoneyShort(mc.total.p10) + ' ~ ' + A.formatMoneyShort(mc.total.p90), '모의실험 10번 중 8번이 이 안');
+            stat(f.base + '년 실제', A.formatMoney(f.baseTotal), f.baseCount + '건' + (f.base === state.today.slice(0, 4) ? ' · 예정 포함' : ''), baseIds, f.base + '년 강의');
+
+            // 누적 부채꼴 차트
+            const box = $('fcChart');
+            const H = 260;
+            const W = Math.max(280, box.clientWidth || 700);
+            const m = { l: 52, r: 64, t: 16, b: 28 };
+            const pw = W - m.l - m.r, ph = H - m.t - m.b;
+            const baseProf = Fc.yearProfile(lectures, f.base, state.money);
+            const baseCum = [], bookedCum = [];
+            baseProf.sum.reduce((s, v, i) => (baseCum[i] = s + v), 0);
+            f.booked.months.reduce((s, b, i) => (bookedCum[i] = s + b.money), 0);
+            const top = Math.max(mc.total.p90, f.baseTotal, f.booked.total);
+            const ticks = A.niceTicks(top, 4);
+            const yMax = ticks[ticks.length - 1];
+            const xOf = (i) => m.l + (pw * i) / 11;
+            const yOf = (v) => m.t + ph - (v / yMax) * ph;
+            const line = (vals) => vals.map((v, i) => (i ? 'L' : 'M') + f1(xOf(i)) + ',' + f1(yOf(v))).join('');
+            let svg = yAxis(ticks, m.l, W - m.r, yOf, A.formatMoneyShort);
+            const band = mc.months.map((x, i) => f1(xOf(i)) + ',' + f1(yOf(x.p90))).join(' ') + ' ' +
+                mc.months.slice().reverse().map((x, j) => f1(xOf(11 - j)) + ',' + f1(yOf(x.p10))).join(' ');
+            svg += '<polygon class="band" points="' + band + '"/>';
+            svg += '<path class="line-base" d="' + line(baseCum) + '"/>';
+            if (f.booked.count) svg += '<path class="line-booked" d="' + line(bookedCum) + '"/>';
+            svg += '<path class="line-cur" d="' + line(mc.months.map((x) => x.p50)) + '"/>';
+            svg += '<circle class="dot-cur" cx="' + f1(xOf(11)) + '" cy="' + f1(yOf(mc.total.p50)) + '" r="4"/>';
+            svg += '<text class="vlabel" x="' + f1(xOf(11) + 8) + '" y="' + f1(yOf(mc.total.p50) + 4) + '">' + esc(A.formatMoneyShort(mc.total.p50)) + '</text>';
+            for (let i = 0; i < 12; i += (pw / 12 < 36 ? 2 : 1)) svg += '<text class="xlabel" x="' + f1(xOf(i)) + '" y="' + (H - 8) + '" text-anchor="middle">' + (i + 1) + '월</text>';
+            const slot = pw / 11;
+            mc.months.forEach((x, i) => {
+                const key = 'fc:' + i;
+                const booked = f.booked.months[i];
+                const mm = String(i + 1).padStart(2, '0');
+                tips.set(key, {
+                    title: T + '년 ' + (i + 1) + '월까지 누적',
+                    rows: [
+                        { color: 'var(--accent)', value: A.formatMoney(x.p50), text: '가운데값' },
+                        { value: A.formatMoney(x.p10) + ' ~ ' + A.formatMoney(x.p90), text: '예상 범위' },
+                        { color: 'var(--accent2)', value: A.formatMoney(bookedCum[i]), text: '이미 잡힌 강의' + (booked.count ? ' · 이 달 ' + booked.count + '건' : '') },
+                        { color: 'var(--compare)', value: A.formatMoney(baseCum[i]), text: f.base + '년 실제' },
+                    ],
+                    ids: f.booked.lectureIds.filter((id) => byId.get(id) && byId.get(id).date.slice(5, 7) === mm),
+                    drawerTitle: T + '년 ' + (i + 1) + '월에 잡힌 강의',
+                });
+                svg += '<rect class="hit" data-tip="' + key + '" tabindex="0" role="button" aria-label="' + esc(T + '년 ' + (i + 1) + '월까지 누적 가운데값 ' + A.formatMoney(x.p50) + ', 범위 ' + A.formatMoney(x.p10) + '에서 ' + A.formatMoney(x.p90)) + '" x="' + f1(xOf(i) - slot / 2) + '" y="' + m.t + '" width="' + f1(slot) + '" height="' + ph + '"/>';
+            });
+            box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="group" aria-label="' + esc(T + '년 누적 예상 범위') + '">' + svg + '</svg>';
+            $('fcLegend').innerHTML = legendHtml([
+                { label: '예상 범위', color: 'rgba(99,102,241,0.25)' },
+                { label: '가운데값', color: 'var(--accent)', line: true },
+                f.booked.count ? { label: '이미 잡힌 강의', color: 'var(--accent2)', line: true } : null,
+                { label: f.base + '년 실제', color: 'var(--compare)', line: true },
+            ].filter(Boolean));
+            $('fcNote').textContent = '달마다 강의 수는 ' + f.base + '년 건수에 달별 비중(지난 해들의 평균)을 곱한 값을 평균으로 흔들고, 건당 금액은 ' + f.base +
+                '년 강의에서 무작위로 골라 ' + mc.sims.toLocaleString('ko-KR') + '번 돌렸습니다. 이미 잡힌 강의는 그 달의 최소로 둡니다. 자료가 ' + f.years.length + '년치뿐이라 범위로만 보세요.';
+
+            // 시나리오
+            const g = f.growth;
+            $('scenDesc').textContent = g === null ? '비교할 앞 해가 없어 그대로만' : f.prevBase + '→' + f.base + ' 성장률 ' + A.formatDelta(g, 'pct') + (f.capped ? ' (위아래로 제한)' : '');
+            const sr = $('scenRows');
+            sr.textContent = '';
+            const smax = Math.max(1, ...f.scenarios.map((s) => s.total));
+            f.scenarios.forEach((s, i) => {
+                const how = s.key === 'keep' ? f.base + '년 그대로' : s.key === 'half' ? '성장률의 절반(' + A.formatDelta(s.growth, 'pct') + ')' : '성장률 그대로(' + A.formatDelta(s.growth, 'pct') + ')';
+                const key = 'sc:' + i;
+                tips.set(key, { title: s.label + ' · ' + how, rows: [{ value: A.formatMoney(s.total), text: '달은 지난 해들의 달별 비중으로 나눔' }] });
+                sr.appendChild(hbarRow({ name: s.label, value: s.total, max: smax, cls: s.key === 'keep' ? 'other' : '', valText: A.formatMoneyShort(s.total), tipKey: key, meta: how, label: s.label + ' 시나리오 ' + A.formatMoney(s.total) + ', ' + how }));
+            });
+            $('scenTable').innerHTML = '<table><tr><th>월</th>' + f.scenarios.map((s) => '<th>' + esc(s.label) + '</th>').join('') + '<th>잡힌 강의</th></tr>' +
+                f.scenarios[0].months.map((_, i) => '<tr><td>' + (i + 1) + '월</td>' + f.scenarios.map((s) => '<td>' + esc(A.formatMoney(s.months[i])) + '</td>').join('') + '<td>' + esc(A.formatMoney(f.booked.months[i].money)) + '</td></tr>').join('') + '</table>';
+
+            // 목표 역산
+            const goal = goalWon();
+            if (document.activeElement !== $('goalInput')) $('goalInput').value = String(Math.round(goal / 10000));
+            const plan = Fc.goalPlan(f, goal);
+            const out = $('goalOut');
+            out.textContent = '';
+            const say = (...xs) => { const p = el('p'); p.append(...xs); out.appendChild(p); };
+            const B = (t) => el('b', '', t);
+            if (plan) {
+                say(B(A.formatMoney(goal)), '을 채우려면');
+                if (plan.neededCount) say('· ' + f.base + '년 건당 평균(' + A.formatMoney(plan.avgFee) + ')이면 ', B(plan.neededCount + '건'), ', 월 평균 ', B(plan.neededPerMonth.toFixed(1) + '건'), ' (' + f.base + '년은 월 ' + plan.basePerMonth.toFixed(1) + '건)');
+                if (plan.neededRate) say('· ' + f.base + '년만큼 강의하면(' + A.formatHours(f.baseHours) + ') 시간당 ', B(A.formatMoney(plan.neededRate)), ' (' + f.base + '년 ' + A.formatMoney(plan.baseRate) + ')');
+                if (plan.prob !== null) say('· 지금 속도로 닿을 가능성 약 ', B(A.formatPct(plan.prob)), ' (모의실험 기준)');
+                if (f.booked.total) say('· 이미 잡힌 강의로 ', B(A.formatPct(Math.min(1, plan.bookedShare))), ' 채웠습니다');
+            }
+
+            // 백테스트
+            const bt = fc.bt, bx = $('backtest');
+            bx.textContent = '';
+            if (!bt) { bx.textContent = '검증: 예상할 해 앞에 비교할 연도가 하나뿐이라 아직 맞춰 볼 수 없습니다.'; return; }
+            bx.append('검증: ' + bt.from.join('·') + '년 자료만으로 ' + bt.year + '년을 예상했다면 가운데값 ', B(A.formatMoney(bt.p50)),
+                ' (범위 ' + A.formatMoneyShort(bt.p10) + '~' + A.formatMoneyShort(bt.p90) + '), 실제는 ', B(A.formatMoney(bt.actual)),
+                '였습니다. 차이 ' + A.formatDelta(bt.error, 'pct') + ', 실제가 예상 범위 ' + (bt.inside ? '안' : '밖') + '이었습니다.' +
+                (bt.inside ? '' : ' 자료가 짧아 범위가 실제보다 좁게 나올 수 있습니다.'));
+        }
+
         // ================ 말풍선 ================
         function showTip(t, x, y) {
             const tip = $('tip');
@@ -1795,6 +2282,11 @@
             render();
         }));
         $('compareToggle').addEventListener('change', (ev) => { state.compare = ev.target.checked; render(); });
+        $('goalInput').addEventListener('change', (ev) => {
+            const v = Math.round(Number(ev.target.value));
+            try { if (v > 0) localStorage.setItem(GOAL_KEY, String(v)); else localStorage.removeItem(GOAL_KEY); } catch (e) { /* 저장 못 해도 이번 화면엔 반영 */ }
+            if (view) renderForecast(getForecast());
+        });
 
         let resizeTimer = null, lastWidth = window.innerWidth;
         window.addEventListener('resize', () => {
@@ -1808,6 +2300,7 @@
                 renderCalendar();
                 renderWeekdays();
                 renderPhase2();
+                renderPhase3();
             }, 150);
         });
 

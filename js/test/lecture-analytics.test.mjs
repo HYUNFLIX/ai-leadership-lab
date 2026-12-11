@@ -300,3 +300,45 @@ test('monthlyMedianRate · rateExtremes', () => {
   assert.deepEqual(x.top.map((r) => r.id), ['g', 'e']);
   assert.deepEqual(x.bottom.map((r) => r.id), ['c', 'a']);
 });
+
+// ================ 3단계: 대상 · 지역 · 주제 · 돈 흐름 · 세금 ================
+
+test('groupStats · regionStats: 키워드 사전으로 묶고 수도권·지방·온라인 비율', () => {
+  const list = [
+    { id: '1', date: '2026-01-05', audience: '신임팀장', location: '여의도 본사', name: '리더십 Re:Frame', fee: 2000000, duration: 4 },
+    { id: '2', date: '2026-01-06', audience: '전 임직원', location: '비대면_Zoom', name: 'AI 실무 활용', fee: 1000000, duration: 2 },
+    { id: '3', date: '2026-01-07', audience: '', location: '부산 연수원', name: '바이브코딩 워크숍', fee: 3000000, duration: 6 },
+    { id: '4', date: '2026-01-08', audience: '임원 20명', location: '', name: '', fee: 500000, duration: 1 },
+  ];
+  assert.deepEqual(A.audienceStats(list, 'fee').map((r) => [r.name, r.count]), [['적지 않음', 1], ['팀장·리더', 1], ['직원·실무자', 1], ['임원·대표', 1]]);
+  const reg = A.regionStats(list, 'fee');
+  assert.deepEqual(reg.rows.map((r) => r.name), ['경상·부산·울산', '서울', '온라인', '알 수 없음']);
+  assert.equal(reg.known, 3);
+  assert.equal(reg.areaShare['수도권'], 1 / 3);
+  assert.equal(reg.areaShare['지방'], 1 / 3);
+  assert.deepEqual(A.topicStats(list, 'fee').map((r) => r.name), ['바이브코딩·자동화', '리더십', 'AI 실무 활용', '기타 주제']);
+  assert.equal(A.topicStats(list, 'fee')[0].rate, 500000);
+});
+
+test('aging: 강의일이 지난 미수만 경과일로 나누고, 강의 전은 따로', () => {
+  const ag = A.aging(L, '2026-12-11', 'fee');
+  assert.deepEqual(ag.buckets.map((b) => b.count), [0, 0, 0, 1]);
+  assert.deepEqual(ag.buckets[3].lectureIds, ['e']);
+  assert.equal(ag.upcoming.count, 1);
+  assert.equal(ag.total, 2000000);
+  const early = A.aging(L, '2026-06-30', 'fee');
+  assert.deepEqual(early.buckets.map((b) => b.count), [0, 1, 0, 0]);
+});
+
+test('taxSummary · netFlow: 원천징수 유형별 세액, 월별 입금·미수·예정', () => {
+  const t = A.taxSummary(L.filter((l) => l.date));
+  assert.deepEqual(t.rows.map((r) => [r.key, r.count]), [['3.3', 4], ['8.8', 1], ['none', 2]]);
+  assert.equal(t.rows[0].tax, Math.round(10000000 * 0.033));
+  assert.equal(t.withheld, Math.round(10000000 * 0.033) + Math.round(3000000 * 0.088));
+  const flow = A.netFlow(L, '2026-01-01', '2026-12-31', '2026-06-30');
+  assert.equal(flow.length, 12);
+  assert.equal(flow[1].paid, Math.round(4000000 * 0.967));
+  assert.equal(flow[4].due, 2000000);
+  assert.equal(flow[4].paid, 1000000);
+  assert.equal(flow[11].upcoming, Math.round(3000000 * 0.967));
+});

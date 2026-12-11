@@ -5,6 +5,7 @@
  */
 (function (root) {
   const Stats = (typeof module !== 'undefined' && module.exports) ? require('./lecture-stats.js') : root.LectureStats;
+  const Keywords = (typeof module !== 'undefined' && module.exports) ? require('./lecture-keywords.js') : root.LectureKeywords;
 
   // ================ 날짜 ================
   function toDate(s) { return new Date(s + 'T00:00:00Z'); }
@@ -33,14 +34,8 @@
     return keys;
   }
 
-  // ================ 고객사 이름 정리 ================
-  // "(주)가나전자", "가나전자 주식회사", "㈜ 가나 전자"를 같은 곳으로 센다
-  function normalizeClient(name) {
-    return String(name || '')
-      .replace(/\(\s*주\s*\)|㈜|주식회사|\(\s*유\s*\)|유한회사/g, '')
-      .replace(/\s+/g, '')
-      .toLowerCase();
-  }
+  // 고객사 이름 정리는 키워드 사전(lecture-keywords.js)에 있다
+  const normalizeClient = Keywords.normalizeClient;
 
   // ================ 기간 ================
   // mode: 'YYYY'(그 해) | 'recent'(최근 12개월) | 'all'(전체)
@@ -604,6 +599,110 @@
     return { top: r.slice(0, k), bottom: r.slice(-k).reverse() };
   }
 
+  // ================ 대상 · 지역 · 주제 묶음 ================
+  // keyOf(l)로 묶어 금액 순으로. 시간당 단가는 시간·금액이 다 있는 강의만
+  function groupStats(list, keyOf, money) {
+    const map = new Map();
+    let total = 0;
+    list.forEach((l) => {
+      const k = keyOf(l);
+      if (!map.has(k)) map.set(k, { name: k, count: 0, money: 0, hours: 0, lectures: [] });
+      const g = map.get(k);
+      const m = moneyOf(l, money);
+      g.count += 1;
+      g.money += m;
+      g.hours += Number(l.duration) || 0;
+      g.lectures.push(l);
+      total += m;
+    });
+    return [...map.values()].map((g) => ({
+      name: g.name, count: g.count, money: g.money, hours: g.hours,
+      share: total ? g.money / total : 0, rate: rateParts(g.lectures, money).rate, lectureIds: ids(g.lectures),
+    })).sort((a, b) => b.money - a.money || b.count - a.count);
+  }
+
+  function audienceStats(list, money) { return groupStats(list, Keywords.audienceOf, money); }
+  function topicStats(list, money) { return groupStats(list, Keywords.topicOf, money); }
+  function regionStats(list, money) {
+    const rows = groupStats(list, Keywords.regionOf, money);
+    const areas = {};
+    let known = 0;
+    rows.forEach((r) => {
+      const a = Keywords.areaOf(r.name);
+      if (!a) return;
+      known += r.count;
+      areas[a] = (areas[a] || 0) + r.count;
+    });
+    const areaShare = {};
+    Object.keys(areas).forEach((a) => { areaShare[a] = known ? areas[a] / known : 0; });
+    return { rows, areaShare, known };
+  }
+  function topWords(list, money, n) {
+    return Keywords.topWords(list, (l) => moneyOf(l, money), n || 18, 2);
+  }
+
+  // ================ 돈 흐름 · 세금 ================
+  // 미수 경과: 강의일이 지난 미수만 센다. 강의 전(오늘 뒤)인 미입금은 따로 둔다
+  const AGING = [
+    { key: 'd30', label: '30일 이내', min: 0, max: 30 },
+    { key: 'd60', label: '31~60일', min: 31, max: 60 },
+    { key: 'd90', label: '61~90일', min: 61, max: 90 },
+    { key: 'over', label: '90일 넘음', min: 91, max: Infinity },
+  ];
+  function aging(all, today, money) {
+    const buckets = AGING.map((b) => ({ key: b.key, label: b.label, count: 0, money: 0, lectureIds: [] }));
+    const upcoming = { count: 0, money: 0, lectureIds: [] };
+    all.forEach((l) => {
+      if (!Stats.isOutstanding(l) || !isDate(l.date)) return;
+      const m = moneyOf(l, money);
+      if (l.date > today) { upcoming.count += 1; upcoming.money += m; upcoming.lectureIds.push(l.id); return; }
+      const age = daysBetween(l.date, today);
+      const i = AGING.findIndex((b) => age >= b.min && age <= b.max);
+      const b = buckets[i];
+      b.count += 1; b.money += m; b.lectureIds.push(l.id);
+    });
+    return { buckets, upcoming, total: buckets.reduce((s, b) => s + b.money, 0), count: buckets.reduce((s, b) => s + b.count, 0) };
+  }
+
+  // 원천징수 유형별 강의료·세액·실지급액. 세액은 강의료 − 실지급액(부가세는 더 받은 금액)
+  const TAX_TYPES = [
+    { key: '3.3', label: '사업소득 3.3%' },
+    { key: '8.8', label: '기타소득 8.8%' },
+    { key: 'vat', label: '부가세 별도(세금계산서)' },
+    { key: 'none', label: '원천징수 없음' },
+  ];
+  function taxSummary(list) {
+    const rows = TAX_TYPES.map((t) => ({ key: t.key, label: t.label, count: 0, fee: 0, net: 0, tax: 0, lectureIds: [] }));
+    list.forEach((l) => {
+      const fee = Number(l.fee) || 0;
+      if (!fee) return;
+      const key = ['3.3', '8.8', 'vat'].indexOf(l.taxDeduction) >= 0 ? l.taxDeduction : 'none';
+      const r = rows.find((x) => x.key === key);
+      const net = Stats.netPaymentOf(l);
+      r.count += 1; r.fee += fee; r.net += net; r.tax += Math.abs(fee - net); r.lectureIds.push(l.id);
+    });
+    const used = rows.filter((r) => r.count);
+    const withheld = rows.filter((r) => r.key === '3.3' || r.key === '8.8').reduce((s, r) => s + r.tax, 0);
+    return { rows: used, withheld, fee: used.reduce((s, r) => s + r.fee, 0), net: used.reduce((s, r) => s + r.net, 0) };
+  }
+
+  // 월별 실지급액: 입금 완료 / 미수(강의 지남) / 예정(강의 전)
+  function netFlow(all, from, to, today) {
+    const keys = monthKeys(from, to);
+    const rows = keys.map((key) => ({ key, paid: 0, due: 0, upcoming: 0, lectureIds: [] }));
+    const at = new Map(rows.map((r) => [r.key, r]));
+    within(all, from, to).forEach((l) => {
+      const r = at.get(l.date.slice(0, 7));
+      if (!r) return;
+      const net = Stats.netPaymentOf(l);
+      if (!Stats.isOutstanding(l)) r.paid += net;
+      else if (l.date > today) r.upcoming += net;
+      else r.due += net;
+      r.lectureIds.push(l.id);
+    });
+    return rows;
+  }
+
   // ================ 표기 ================
   // 1,234,567,890 → "12.35억 원", 83,350,000 → "8,335만 원", 5,000 → "5,000원"
   function formatMoney(n) {
@@ -657,6 +756,8 @@
     rangeSummary, newClientsIn, formatMoney, formatMoneyShort, formatHours, formatPct, formatDelta, niceTicks,
     clientStats, pareto, clientFlow, cohorts, followUps, isDirect, contractorStats, contractorFlows,
     rateList, quantile, boxStats, histogram, lengthBuckets, monthlyMedianRate, rateExtremes,
+    groupStats, audienceStats, topicStats, regionStats, topWords, AGING, aging, TAX_TYPES, taxSummary, netFlow,
+    isDate, shiftYear,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LectureAnalytics = api;
