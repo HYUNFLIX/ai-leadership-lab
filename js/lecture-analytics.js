@@ -344,6 +344,266 @@
     };
   }
 
+  // ================ 고객 분석 (2단계) ================
+  // 고객사별 묶음. list는 지금 보는 구간의 강의, all은 첫·마지막 강의일을 볼 전체 강의
+  function clientStats(all, list, money) {
+    const span = {};
+    all.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key || !isDate(l.date)) return;
+      const s = span[key] || (span[key] = { first: l.date, last: l.date, total: 0 });
+      if (l.date < s.first) s.first = l.date;
+      if (l.date > s.last) s.last = l.date;
+      s.total += 1;
+    });
+    const map = {};
+    list.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key) return;
+      const c = map[key] || (map[key] = { key, name: '', nameDate: '', count: 0, money: 0, hours: 0, lectures: [] });
+      // 이름은 가장 최근 강의에 적힌 표기를 쓴다
+      if (!c.name || (l.date || '') > c.nameDate) { c.name = String(l.client).trim(); c.nameDate = l.date || ''; }
+      c.count += 1;
+      c.money += moneyOf(l, money);
+      c.hours += Number(l.duration) || 0;
+      c.lectures.push(l);
+    });
+    const total = Object.values(map).reduce((s, c) => s + c.money, 0);
+    return Object.values(map).map((c) => ({
+      key: c.key, name: c.name, count: c.count, money: c.money, hours: c.hours,
+      share: total ? c.money / total : 0,
+      rate: rateParts(c.lectures, money).rate,
+      first: span[c.key] ? span[c.key].first : null,
+      last: span[c.key] ? span[c.key].last : null,
+      totalCount: span[c.key] ? span[c.key].total : c.count,
+      lectureIds: ids(c.lectures),
+    })).sort((a, b) => b.money - a.money || b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+  }
+
+  // 순위별 누적 비중과 "상위 몇 곳이 80%"
+  function pareto(ranked, threshold) {
+    const t = threshold || 0.8;
+    const total = ranked.reduce((s, c) => s + c.money, 0);
+    let acc = 0, reach = null;
+    const points = ranked.map((c, i) => {
+      acc += c.money;
+      const share = total ? acc / total : 0;
+      if (reach === null && share >= t - 1e-9) reach = i + 1;
+      return share;
+    });
+    return { points, reach, total: ranked.length, threshold: t };
+  }
+
+  // 연도별 고객 흐름: 신규(그해 처음), 다시 온 고객(앞선 해에도 강의), 끊긴 고객(작년엔 있었는데 올해 없음)
+  function clientFlow(all) {
+    const byYear = {};
+    const first = {};
+    all.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key || !isDate(l.date)) return;
+      const y = l.date.slice(0, 4);
+      (byYear[y] || (byYear[y] = new Set())).add(key);
+      if (!first[key] || y < first[key]) first[key] = y;
+    });
+    const years = Object.keys(byYear).sort();
+    return years.map((y, i) => {
+      const set = byYear[y];
+      const prev = i > 0 && String(Number(y) - 1) === years[i - 1] ? byYear[years[i - 1]] : null;
+      let fresh = 0, back = 0;
+      set.forEach((k) => { if (first[k] === y) fresh += 1; else back += 1; });
+      const lost = prev ? [...prev].filter((k) => !set.has(k)).length : 0;
+      return { year: y, total: set.size, fresh, back, lost };
+    });
+  }
+
+  // 코호트: 첫 강의 연도로 고객을 묶고, 그 묶음이 해마다 낸 금액
+  function cohorts(all, money) {
+    const first = {};
+    all.forEach((l) => {
+      const key = normalizeClient(l.client);
+      if (!key || !isDate(l.date)) return;
+      const y = l.date.slice(0, 4);
+      if (!first[key] || y < first[key]) first[key] = y;
+    });
+    const years = [...new Set(Object.values(first))].sort();
+    const allYears = [...new Set(all.filter((l) => isDate(l.date)).map((l) => l.date.slice(0, 4)))].sort();
+    return {
+      years: allYears,
+      rows: years.map((cy) => {
+        const members = Object.keys(first).filter((k) => first[k] === cy);
+        const cells = {};
+        allYears.forEach((y) => { cells[y] = { money: 0, count: 0, clients: new Set(), lectureIds: [] }; });
+        all.forEach((l) => {
+          const key = normalizeClient(l.client);
+          if (first[key] !== cy || !isDate(l.date)) return;
+          const c = cells[l.date.slice(0, 4)];
+          c.money += moneyOf(l, money);
+          c.count += 1;
+          c.clients.add(key);
+          c.lectureIds.push(l.id);
+        });
+        Object.keys(cells).forEach((y) => { cells[y].clients = cells[y].clients.size; });
+        return { cohort: cy, size: members.length, cells };
+      }),
+    };
+  }
+
+  // 다시 연락할 고객: minCount번 이상 강의했고, 마지막 강의 후 minDays일이 지났고, 잡힌 강의가 없는 곳
+  function followUps(all, today, money, opts) {
+    const o = Object.assign({ minCount: 2, minDays: 182 }, opts || {});
+    return clientStats(all, all.filter((l) => isDate(l.date)), money)
+      .filter((c) => c.count >= o.minCount && c.last && c.last <= today && daysBetween(c.last, today) >= o.minDays)
+      .map((c) => Object.assign(c, { daysSince: daysBetween(c.last, today) }))
+      .sort((a, b) => b.money - a.money);
+  }
+
+  // ================ 계약주체 (2단계) ================
+  // 계약주체가 비었거나 고객사와 같으면 직접 계약
+  function isDirect(lecture) {
+    const c = normalizeClient(lecture.contractor);
+    return !c || c === normalizeClient(lecture.client);
+  }
+  const DIRECT = '직접 계약';
+
+  function contractorStats(list, money) {
+    const map = {};
+    list.forEach((l) => {
+      const direct = isDirect(l);
+      const key = direct ? '#direct' : normalizeClient(l.contractor);
+      const c = map[key] || (map[key] = { key, name: direct ? DIRECT : String(l.contractor).trim(), direct, count: 0, money: 0, hours: 0, clients: new Set(), lectures: [] });
+      c.count += 1;
+      c.money += moneyOf(l, money);
+      c.hours += Number(l.duration) || 0;
+      c.clients.add(normalizeClient(l.client));
+      c.lectures.push(l);
+    });
+    const total = Object.values(map).reduce((s, c) => s + c.money, 0);
+    const rows = Object.values(map).map((c) => ({
+      key: c.key, name: c.name, direct: c.direct, count: c.count, money: c.money, hours: c.hours,
+      clients: c.clients.size, share: total ? c.money / total : 0,
+      rate: rateParts(c.lectures, money).rate, lectureIds: ids(c.lectures),
+    })).sort((a, b) => b.money - a.money);
+    const direct = rows.filter((r) => r.direct);
+    const agency = rows.filter((r) => !r.direct);
+    const sumOf = (rs) => rs.reduce((s, r) => s + r.money, 0);
+    const topAgency = agency[0] || null;
+    return {
+      rows,
+      total,
+      directShare: total ? sumOf(direct) / total : 0,
+      agencyShare: total ? sumOf(agency) / total : 0,
+      directRate: rateParts(list.filter(isDirect), money).rate,
+      agencyRate: rateParts(list.filter((l) => !isDirect(l)), money).rate,
+      // 중개처 한 곳이 전체 매출의 절반을 넘으면 경고
+      dependency: topAgency && topAgency.share > 0.5 ? topAgency : null,
+    };
+  }
+
+  // 흐름도: 계약주체 → 고객사. 작은 곳은 "기타"로 묶는다
+  function contractorFlows(list, money, opts) {
+    const o = Object.assign({ topContractors: 6, topClients: 8 }, opts || {});
+    const cs = contractorStats(list, money).rows;
+    const keepC = new Set(cs.slice(0, o.topContractors).map((r) => r.key));
+    const clients = clientStats(list, list, money);
+    const keepK = new Set(clients.slice(0, o.topClients).map((c) => c.key));
+    const left = {}, right = {}, links = {};
+    list.forEach((l) => {
+      const v = moneyOf(l, money);
+      if (v <= 0) return;
+      const ck = isDirect(l) ? '#direct' : normalizeClient(l.contractor);
+      const lk = keepC.has(ck) ? ck : '#other';
+      const lname = lk === '#other' ? '기타 계약주체' : (cs.find((r) => r.key === ck) || {}).name;
+      const kk = normalizeClient(l.client);
+      const rk = keepK.has(kk) ? kk : '#other';
+      const rname = rk === '#other' ? '기타 고객사' : (clients.find((c) => c.key === kk) || {}).name;
+      (left[lk] || (left[lk] = { key: lk, name: lname, value: 0, lectureIds: [] })).value += v;
+      left[lk].lectureIds.push(l.id);
+      (right[rk] || (right[rk] = { key: rk, name: rname, value: 0, lectureIds: [] })).value += v;
+      right[rk].lectureIds.push(l.id);
+      const id = lk + '>' + rk;
+      (links[id] || (links[id] = { source: lk, target: rk, value: 0, lectureIds: [] })).value += v;
+      links[id].lectureIds.push(l.id);
+    });
+    const order = (o2) => Object.values(o2).sort((a, b) => (a.key === '#other') - (b.key === '#other') || b.value - a.value);
+    const isOther = (l) => (l.source === '#other') + (l.target === '#other');
+    return { left: order(left), right: order(right), links: Object.values(links).sort((a, b) => b.value - a.value || isOther(a) - isOther(b)) };
+  }
+
+  // ================ 단가 분석 (2단계) ================
+  // 강의별 시간당 단가. 시간·금액이 둘 다 있는 강의만
+  function rateList(list, money) {
+    return list
+      .filter((l) => moneyOf(l, money) > 0 && Number(l.duration) > 0)
+      .map((l) => ({ id: l.id, date: l.date, hours: Number(l.duration), money: moneyOf(l, money), rate: moneyOf(l, money) / Number(l.duration) }));
+  }
+
+  function quantile(sorted, p) {
+    if (!sorted.length) return 0;
+    const i = (sorted.length - 1) * p;
+    const lo = Math.floor(i), hi = Math.ceil(i);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+  }
+
+  // 상자그림: 사분위와 수염(1.5×IQR 안의 가장 먼 값), 그 밖은 튀는 값
+  function boxStats(values) {
+    const s = values.slice().sort((a, b) => a - b);
+    if (!s.length) return null;
+    const q1 = quantile(s, 0.25), q3 = quantile(s, 0.75), iqr = q3 - q1;
+    const lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+    const inside = s.filter((v) => v >= lo && v <= hi);
+    return {
+      n: s.length, min: s[0], max: s[s.length - 1], q1, median: quantile(s, 0.5), q3,
+      whiskerLo: inside[0], whiskerHi: inside[inside.length - 1],
+      outliers: s.filter((v) => v < lo || v > hi),
+    };
+  }
+
+  // 일정 폭으로 나눈 칸별 개수. 마지막 칸은 max를 덮는다
+  function histogram(values, binSize) {
+    if (!values.length) return [];
+    const max = Math.max(...values);
+    const n = Math.max(1, Math.floor(max / binSize) + 1);
+    const bins = Array.from({ length: n }, (_, i) => ({ from: i * binSize, to: (i + 1) * binSize, count: 0 }));
+    values.forEach((v) => { bins[Math.min(n - 1, Math.floor(v / binSize))].count += 1; });
+    return bins;
+  }
+
+  const LENGTH_BUCKETS = [
+    { key: 'short', label: '2시간 이하', test: (h) => h <= 2 },
+    { key: 'half', label: '3~4시간', test: (h) => h > 2 && h <= 4 },
+    { key: 'long', label: '5~6시간', test: (h) => h > 4 && h <= 6 },
+    { key: 'day', label: '7시간 이상', test: (h) => h > 6 },
+  ];
+  function lengthBuckets(list, money) {
+    const rates = rateList(list, money);
+    return LENGTH_BUCKETS.map((b) => {
+      const inB = rates.filter((r) => b.test(r.hours));
+      const sum = inB.reduce((s, r) => s + r.money, 0), hours = inB.reduce((s, r) => s + r.hours, 0);
+      return {
+        key: b.key, label: b.label, count: inB.length, money: sum, hours,
+        rate: hours ? sum / hours : 0,
+        median: median(inB.map((r) => r.rate)),
+        lectureIds: inB.map((r) => r.id),
+      };
+    });
+  }
+
+  // 달마다 강의별 단가의 중앙값. 강의가 없는 달은 null
+  function monthlyMedianRate(all, from, to, money) {
+    const rates = rateList(within(all, from, to), money);
+    return monthKeys(from, to).map((k) => {
+      const inM = rates.filter((r) => r.date.slice(0, 7) === k);
+      return { key: k, count: inM.length, median: inM.length ? median(inM.map((r) => r.rate)) : null, lectureIds: inM.map((r) => r.id) };
+    });
+  }
+
+  // 단가 높은 순·낮은 순 n건
+  function rateExtremes(list, money, n) {
+    const r = rateList(list, money).sort((a, b) => b.rate - a.rate || (b.date || '').localeCompare(a.date || ''));
+    const k = n || 5;
+    return { top: r.slice(0, k), bottom: r.slice(-k).reverse() };
+  }
+
   // ================ 표기 ================
   // 1,234,567,890 → "12.35억 원", 83,350,000 → "8,335만 원", 5,000 → "5,000원"
   function formatMoney(n) {
@@ -395,6 +655,8 @@
     todayKST, addDays, daysBetween, weekdayOf, monthKeys, normalizeClient, periodRange, within, moneyOf,
     rateParts, median, kpis, monthBuckets, trend12, weekdayStats, WEEKDAYS, dailyMap, calendarWeeks, levelScale,
     rangeSummary, newClientsIn, formatMoney, formatMoneyShort, formatHours, formatPct, formatDelta, niceTicks,
+    clientStats, pareto, clientFlow, cohorts, followUps, isDirect, contractorStats, contractorFlows,
+    rateList, quantile, boxStats, histogram, lengthBuckets, monthlyMedianRate, rateExtremes,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LectureAnalytics = api;

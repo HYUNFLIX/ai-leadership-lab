@@ -176,3 +176,127 @@ test('표기: 금액·시간·비율·증감', () => {
   assert.equal(A.formatDelta(null, 'pct'), '');
   assert.deepEqual(A.niceTicks(9000000), [0, 2500000, 5000000, 7500000, 10000000]);
 });
+
+// ================ 2단계: 고객 · 계약주체 · 단가 ================
+
+test('clientStats: 고객사별 묶음, 이름은 최근 표기, 첫·마지막 강의일은 전체 기준', () => {
+  const rows = A.clientStats(L, L, 'fee');
+  assert.deepEqual(rows.map((r) => r.key), ['가나전자', '마바식품', '다라중공업', '사아은행', '날짜없음']);
+  assert.equal(rows[0].name, '(주)가나 전자');
+  assert.equal(rows[0].money, 7000000);
+  assert.equal(rows[0].count, 3);
+  assert.equal(rows[0].first, '2025-03-03');
+  assert.equal(rows[0].last, '2026-02-02');
+  assert.equal(rows[0].share, 7000000 / 16500000);
+  assert.deepEqual(rows[0].lectureIds, ['a', 'b', 'd']);
+  // 구간을 좁혀도 첫 강의일은 전체에서 찾는다
+  const only2026 = A.clientStats(L, L.filter((l) => (l.date || '').startsWith('2026')), 'fee');
+  assert.equal(only2026[0].key, '가나전자');
+  assert.equal(only2026[0].first, '2025-03-03');
+  assert.equal(only2026[0].totalCount, 3);
+});
+
+test('pareto: 상위 몇 곳이 80%를 넘는지', () => {
+  const p = A.pareto(A.clientStats(L, L, 'fee'));
+  assert.equal(p.points.length, 5);
+  assert.equal(p.reach, 4);
+  assert.equal(p.points[4], 1);
+  assert.equal(A.pareto([]).reach, null);
+});
+
+test('clientFlow: 연도별 신규 · 다시 온 고객 · 끊긴 고객', () => {
+  assert.deepEqual(A.clientFlow(L), [
+    { year: '2025', total: 2, fresh: 2, back: 0, lost: 0 },
+    { year: '2026', total: 3, fresh: 2, back: 1, lost: 1 },
+  ]);
+});
+
+test('cohorts: 첫 강의 연도로 묶은 고객의 해마다 금액', () => {
+  const c = A.cohorts(L, 'fee');
+  assert.deepEqual(c.years, ['2025', '2026']);
+  assert.equal(c.rows.length, 2);
+  assert.equal(c.rows[0].cohort, '2025');
+  assert.equal(c.rows[0].size, 2);
+  assert.equal(c.rows[0].cells['2025'].money, 6000000);
+  assert.equal(c.rows[0].cells['2026'].money, 4000000);
+  assert.equal(c.rows[0].cells['2026'].clients, 1);
+  assert.equal(c.rows[1].cells['2025'].money, 0);
+  assert.equal(c.rows[1].cells['2026'].count, 3);
+});
+
+test('followUps: 2번 이상, 마지막 강의 후 6개월, 예정 강의 없음', () => {
+  const late = A.followUps(L, '2026-12-11', 'fee');
+  assert.deepEqual(late.map((c) => c.key), ['가나전자', '마바식품']);
+  assert.equal(late[0].daysSince, 312);
+  assert.deepEqual(A.followUps(L, '2026-06-30', 'fee'), []);
+  // 예정 강의가 있으면 마지막 강의일이 오늘 뒤라 빠진다
+  const withFuture = L.concat([{ id: 'z', date: '2027-01-10', client: '가나전자', fee: 1 }]);
+  assert.deepEqual(A.followUps(withFuture, '2026-12-11', 'fee').map((c) => c.key), ['마바식품']);
+});
+
+const C = [
+  { id: '1', date: '2026-01-05', client: 'A사', contractor: '', fee: 1000000, duration: 2 },
+  { id: '2', date: '2026-01-06', client: 'B사', contractor: '엑스퍼트', fee: 3000000, duration: 6 },
+  { id: '3', date: '2026-01-07', client: 'C사', contractor: '엑스퍼트 ', fee: 2000000, duration: 4 },
+  { id: '4', date: '2026-01-08', client: 'D사', contractor: 'D사', fee: 500000, duration: 1 },
+  { id: '5', date: '2026-01-09', client: 'E사', contractor: '러닝크루', fee: 1500000, duration: 3 },
+];
+
+test('contractorStats: 비었거나 고객사와 같으면 직접 계약, 한 곳이 절반 넘으면 경고', () => {
+  const s = A.contractorStats(C, 'fee');
+  assert.equal(s.total, 8000000);
+  assert.equal(s.rows[0].name, '엑스퍼트');
+  assert.equal(s.rows[0].count, 2);
+  assert.equal(s.rows[0].clients, 2);
+  assert.equal(s.rows[0].share, 0.625);
+  const direct = s.rows.find((r) => r.direct);
+  assert.equal(direct.name, '직접 계약');
+  assert.deepEqual(direct.lectureIds, ['1', '4']);
+  assert.equal(s.directShare, 1500000 / 8000000);
+  assert.equal(s.directRate, 500000);
+  assert.equal(s.agencyRate, 500000);
+  assert.equal(s.dependency.name, '엑스퍼트');
+  assert.equal(A.contractorStats(C.slice(0, 1), 'fee').dependency, null);
+});
+
+test('contractorFlows: 작은 곳은 기타로 묶는다', () => {
+  const f = A.contractorFlows(C, 'fee', { topContractors: 1, topClients: 2 });
+  assert.deepEqual(f.left.map((n) => [n.name, n.value]), [['엑스퍼트', 5000000], ['기타 계약주체', 3000000]]);
+  assert.deepEqual(f.right.map((n) => [n.name, n.value]), [['B사', 3000000], ['C사', 2000000], ['기타 고객사', 3000000]]);
+  assert.deepEqual(f.links.map((l) => [l.source, l.target, l.value]), [
+    ['엑스퍼트', 'b사', 3000000], ['#other', '#other', 3000000], ['엑스퍼트', 'c사', 2000000],
+  ]);
+});
+
+test('rateList · boxStats · histogram', () => {
+  assert.deepEqual(A.rateList(L, 'fee').map((r) => r.id), ['a', 'b', 'c', 'd', 'e', 'g']);
+  const b = A.boxStats([1, 2, 3, 4, 100]);
+  assert.equal(b.q1, 2);
+  assert.equal(b.median, 3);
+  assert.equal(b.q3, 4);
+  assert.equal(b.whiskerHi, 4);
+  assert.deepEqual(b.outliers, [100]);
+  assert.equal(A.boxStats([]), null);
+  assert.deepEqual(A.histogram([1, 2, 7], 5).map((x) => x.count), [2, 1]);
+  assert.deepEqual(A.histogram([], 5), []);
+});
+
+test('lengthBuckets: 강의 길이별 시간당 단가', () => {
+  const b = A.lengthBuckets(L, 'fee');
+  assert.deepEqual(b.map((x) => x.count), [2, 3, 0, 1]);
+  assert.equal(b[0].rate, 750000);
+  assert.equal(b[1].rate, 9000000 / 11);
+  assert.equal(b[2].rate, 0);
+  assert.equal(b[3].rate, 375000);
+});
+
+test('monthlyMedianRate · rateExtremes', () => {
+  const m = A.monthlyMedianRate(L, '2026-01-01', '2026-06-30', 'fee');
+  assert.equal(m.length, 6);
+  assert.equal(m[0].median, null);
+  assert.equal(m[1].median, 1000000);
+  assert.equal(m[4].count, 1);  // f는 시간 0이라 빠진다
+  const x = A.rateExtremes(L, 'fee', 2);
+  assert.deepEqual(x.top.map((r) => r.id), ['g', 'e']);
+  assert.deepEqual(x.bottom.map((r) => r.id), ['c', 'a']);
+});
