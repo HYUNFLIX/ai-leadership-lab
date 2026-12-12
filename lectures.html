@@ -257,6 +257,29 @@
             position: relative;
         }
 
+        /* 모바일 전용 "필터" 단추 */
+        .filter-toggle {
+            display: none !important;
+            align-items: center;
+            gap: 0.375rem;
+            white-space: nowrap;
+        }
+
+        .filter-toggle .count {
+            min-width: 1.25rem;
+            padding: 0 0.375rem;
+            border-radius: 9999px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 0.75rem;
+            line-height: 1.25rem;
+            text-align: center;
+        }
+
+        .filter-toggle .count:empty {
+            display: none;
+        }
+
         .more-menu summary {
             list-style: none;
             user-select: none;
@@ -308,7 +331,7 @@
             border-collapse: collapse;
             font-size: 0.875rem;
             table-layout: fixed;
-            min-width: 1240px;
+            min-width: 880px;
         }
 
         .table th,
@@ -342,14 +365,11 @@
         }
 
         /* Fixed column widths */
-        /* 강의명은 너비를 정하지 않아 남는 폭을 모두 받는다(칸 합이 화면보다 넓어 표가 넘치던 것을 막음) */
+        /* 강의명은 너비를 정하지 않아 남는 폭을 모두 받는다. 대상은 고객사 아래, 장소·계약은 강의명 아래 둘째 줄 */
         .table .col-no { width: 40px; text-align: center; }
         .table .col-date { width: 100px; }
-        .table .col-hours { width: 64px; }
-        .table .col-client { width: 130px; }
-        .table .col-audience { width: 110px; }
-        .table .col-contractor { width: 100px; }
-        .table .col-location { width: 120px; }
+        .table .col-hours { width: 60px; }
+        .table .col-client { width: 190px; }
         .table .col-fee { width: 108px; }
         .table .col-net { width: 110px; }
         .table .col-status { width: 64px; }
@@ -379,6 +399,24 @@
             right: 0;
             background: var(--bg-tertiary);
             box-shadow: -2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        /* 두 줄 칸: 위는 주된 값, 아래는 덧붙임(대상, 장소·계약) */
+        .table td .cell-main,
+        .table td .cell-sub {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .table td .cell-sub {
+            margin-top: 2px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .table td .cell-main.is-blank {
+            color: var(--text-muted);
         }
 
         /* Tooltip on hover for ellipsed cells */
@@ -713,17 +751,51 @@
                 padding: 1rem;
             }
 
+            /* 요약: 2×2 격자 대신 옆으로 넘기는 한 줄 */
             .summary-bar {
-                grid-template-columns: repeat(2, 1fr);
+                display: flex;
                 gap: 0.5rem;
+                margin: 0 -1rem 0.75rem;
+                padding: 2px 1rem 4px;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                scroll-padding: 0 1rem;
+                scrollbar-width: none;
+            }
+
+            .summary-bar::-webkit-scrollbar {
+                display: none;
             }
 
             .summary-item {
-                padding: 0.75rem 0.875rem;
+                flex: 0 0 auto;
+                min-width: 9rem;
+                max-width: 15rem;
+                padding: 0.625rem 0.875rem;
+                scroll-snap-align: start;
             }
 
             .summary-value {
                 font-size: 1.0625rem;
+            }
+
+            .chart-card,
+            .fee-alert {
+                margin-bottom: 0.75rem;
+            }
+
+            .fee-alert {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.8125rem;
+            }
+
+            .section-header,
+            .section-body {
+                padding: 1rem;
+            }
+
+            .section-header {
+                gap: 0.75rem;
             }
 
             .summary-hours {
@@ -747,7 +819,6 @@
                 gap: 0.5rem;
             }
 
-            .filters .search-group,
             .filters > .more-menu {
                 grid-column: 1 / -1;
             }
@@ -761,11 +832,40 @@
                 left: 0;
             }
 
+            /* 제목 줄: 제목 · 통계 링크 · 등록 단추를 한 줄에 */
             .section-heading {
                 width: 100%;
-                justify-content: space-between;
-                flex-wrap: wrap;
+                flex-wrap: nowrap;
                 gap: 0.5rem;
+            }
+
+            .section-heading #statsLink {
+                order: 2;
+                margin-left: auto;
+                padding: 0.5rem 0.625rem;
+                font-size: 0.8125rem;
+                white-space: nowrap;
+            }
+
+            .section-heading #createBtn {
+                order: 3;
+                white-space: nowrap;
+            }
+
+            /* 필터: 검색칸 옆 "필터" 단추로 접고 편다 */
+            .filters .search-group {
+                grid-column: 1 / -1;
+                flex-direction: row;
+            }
+
+            .filter-toggle {
+                display: inline-flex !important;
+                flex: 0 0 auto;
+            }
+
+            .filters:not(.open) > .filter-group:not(.search-group),
+            .filters:not(.open) > .more-menu {
+                display: none;
             }
 
             .filter-group {
@@ -814,11 +914,12 @@
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 0.25rem 0.5rem;
-                padding: 0.875rem 0;
+                padding: 0.75rem 0;
                 border-bottom: 1px solid var(--border-color);
             }
 
-            /* 줄바꿈 지점: 고객사·대상 줄 뒤(7), 장소·계약 줄 뒤(10) */
+            /* 줄바꿈 지점: 고객사·대상 줄 뒤(7), 장소·계약 줄 뒤(10).
+               강의명·고객사 칸은 display: contents로 풀어 안의 두 줄을 카드 순서대로 놓는다 */
             .table tbody tr::before,
             .table tbody tr::after {
                 content: '';
@@ -846,14 +947,16 @@
             .table tbody td.col-date { order: 1; font-size: 0.8125rem; color: var(--text-secondary); }
             .table tbody td.col-hours { order: 2; font-size: 0.8125rem; color: var(--text-secondary); }
             .table tbody td.col-status { order: 3; margin-left: auto; }
-            .table tbody td.col-name { order: 4; flex: 0 0 100%; font-size: 1rem; font-weight: 600; line-height: 1.4; }
-            .table tbody td.col-client { order: 5; font-weight: 500; }
-            .table tbody td.col-audience { order: 6; color: var(--text-secondary); }
-            .table tbody td.col-audience::before { content: '· '; }
-            .table tbody td.col-location { order: 8; font-size: 0.8125rem; color: var(--text-muted); }
-            .table tbody td.col-contractor { order: 9; font-size: 0.8125rem; color: var(--text-muted); }
-            .table tbody td.col-contractor::before { content: '계약 '; }
-            .table tbody td.col-fee { order: 11; color: var(--text-secondary); }
+            .table tbody td.col-name,
+            .table tbody td.col-client { display: contents; }
+            .table tbody td .cell-main,
+            .table tbody td .cell-sub { white-space: normal; overflow: visible; margin: 0; }
+            .table tbody td.col-name .cell-main { order: 4; flex: 0 0 100%; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+            .table tbody td.col-client .cell-main { order: 5; font-weight: 500; }
+            .table tbody td.col-client .cell-sub { order: 6; font-size: 0.875rem; color: var(--text-secondary); }
+            .table tbody td.col-client .cell-sub::before { content: '· '; }
+            .table tbody td.col-name .cell-sub { order: 8; font-size: 0.8125rem; color: var(--text-muted); }
+            .table tbody td.col-fee { order: 11; font-size: 0.8125rem; color: var(--text-secondary); }
             .table tbody td.col-net { order: 12; }
             .table tbody td.col-net::before { content: '→ '; color: var(--text-muted); font-weight: 400; }
 
@@ -866,12 +969,12 @@
             }
 
             .actions {
-                gap: 0.75rem;
+                gap: 0.375rem;
             }
 
             .btn-icon {
-                width: 40px;
-                height: 40px;
+                width: 38px;
+                height: 38px;
             }
 
             /* "더 보기" 행 */
@@ -907,13 +1010,13 @@
                 overflow: visible;
             }
 
-            .table tfoot td.col-location,
+            .table tfoot td.col-client,
             .table tfoot td.col-fee,
             .table tfoot td.col-net {
                 display: block;
             }
 
-            .table tfoot td.col-location {
+            .table tfoot td.col-client {
                 margin-right: auto;
             }
         }
@@ -999,9 +1102,10 @@
                     </button>
                     <a class="btn btn-secondary" id="statsLink" href="/lecture-stats.html">통계 자세히 →</a>
                 </div>
-                <div class="filters">
+                <div class="filters" id="filterPanel">
                     <div class="filter-group search-group">
-                        <input type="text" class="form-control" id="searchInput" placeholder="검색어 입력..." oninput="applyFilters()" style="min-width: 180px;">
+                        <input type="search" class="form-control" id="searchInput" placeholder="강의명·고객사·장소 검색" aria-label="검색" oninput="applyFilters()" style="min-width: 180px;">
+                        <button type="button" class="btn btn-secondary filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filterPanel">필터 <span class="count" id="filterCount"></span></button>
                     </div>
                     <div class="filter-group">
                         <label for="yearFilter">연도:</label>
@@ -1069,11 +1173,8 @@
                                 <th class="col-no">No.</th>
                                 <th class="col-date sortable" data-sort="date" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('date')">강의일자<span class="sort-icon" aria-hidden="true"></span></button></th>
                                 <th class="col-hours sortable" data-sort="duration" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('duration')" title="교육시간">시간<span class="sort-icon" aria-hidden="true"></span></button></th>
-                                <th class="col-name sortable" data-sort="name" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('name')">강의명<span class="sort-icon" aria-hidden="true"></span></button></th>
-                                <th class="col-client sortable" data-sort="client" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('client')">고객사<span class="sort-icon" aria-hidden="true"></span></button></th>
-                                <th class="col-audience sortable" data-sort="audience" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('audience')">대상<span class="sort-icon" aria-hidden="true"></span></button></th>
-                                <th class="col-contractor sortable" data-sort="contractor" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('contractor')">계약주체<span class="sort-icon" aria-hidden="true"></span></button></th>
-                                <th class="col-location sortable" data-sort="location" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('location')">교육장소<span class="sort-icon" aria-hidden="true"></span></button></th>
+                                <th class="col-name sortable" data-sort="name" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('name')" title="강의명 · 아래 줄은 교육장소와 계약주체">강의명<span class="sort-icon" aria-hidden="true"></span></button></th>
+                                <th class="col-client sortable" data-sort="client" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('client')" title="고객사 · 아래 줄은 대상">고객사<span class="sort-icon" aria-hidden="true"></span></button></th>
                                 <th class="col-fee amount sortable" data-sort="fee" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('fee')">강의료<span class="sort-icon" aria-hidden="true"></span></button></th>
                                 <th class="col-net amount sortable" data-sort="netPayment" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('netPayment')">실지급액<span class="sort-icon" aria-hidden="true"></span></button></th>
                                 <th class="col-status sortable" data-sort="paymentStatus" aria-sort="none"><button type="button" class="th-sort" onclick="sortBy('paymentStatus')" title="입금 여부">입금<span class="sort-icon" aria-hidden="true"></span></button></th>
@@ -1089,10 +1190,7 @@
                                 <td class="col-date"></td>
                                 <td class="col-hours"></td>
                                 <td class="col-name"></td>
-                                <td class="col-client"></td>
-                                <td class="col-audience"></td>
-                                <td class="col-contractor"></td>
-                                <td class="col-location" style="text-align: right;">합계</td>
+                                <td class="col-client" style="text-align: right;">합계</td>
                                 <td class="col-fee amount" id="totalFeeSum">-</td>
                                 <td class="col-net amount" id="totalNetSum">-</td>
                                 <td class="col-status"></td>
@@ -1492,6 +1590,32 @@
             renderLectures(filtered);
             updateDashboard(filtered);
             renderMonthlyChart();
+            syncFiltersToUrl();
+        }
+
+        // 모바일 "필터" 단추: 검색칸 말고 나머지 필터를 접고 편다
+        document.getElementById('filterToggle').addEventListener('click', function() {
+            const panel = document.getElementById('filterPanel');
+            const open = !panel.classList.contains('open');
+            panel.classList.toggle('open', open);
+            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+
+        // 지금 필터·정렬을 주소에 남긴다(새로고침·뒤로 가기·링크 공유에도 같은 목록). 기본값은 적지 않는다
+        function syncFiltersToUrl() {
+            const v = id => document.getElementById(id).value;
+            const params = new URLSearchParams();
+            if (v('searchInput').trim()) params.set('q', v('searchInput').trim());
+            params.set('year', v('yearFilter'));
+            if (v('monthFilter') !== 'all') params.set('month', v('monthFilter'));
+            if (v('paymentFilter') !== 'all') params.set('pay', v('paymentFilter'));
+            const sort = currentSort.field + ':' + currentSort.direction;
+            if (sort !== 'date:desc') params.set('sort', sort);
+            const url = location.pathname + '?' + params.toString() + location.hash;
+            if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+            // 모바일 "필터" 단추에 걸린 필터 수(연도 제외)
+            const count = ['monthFilter', 'paymentFilter'].filter(id => v(id) !== 'all').length;
+            document.getElementById('filterCount').textContent = count ? String(count) : '';
         }
 
         function sortBy(field) {
@@ -1620,22 +1744,19 @@
                 // 받은 금액을 적은 일부입금만 남은 금액을 보인다(안 적었으면 실지급액과 같아 중복)
                 const owedLine = lecture.paymentStatus === 'partial' && owed > 0 && LectureStats.receivedOf(lecture) > 0 ? `<small class="owed">남은 ${formatCurrency(owed)}</small>` : '';
 
-                const name = escapeHtml(lecture.name) || '';
-                const client = escapeHtml(lecture.client) || '';
-                const audience = escapeHtml(lecture.audience) || '-';
-                const contractor = escapeHtml(lecture.contractor) || '-';
-                const location = escapeHtml(lecture.location) || '-';
+                const name = escapeHtml(lecture.name);
+                const client = escapeHtml(lecture.client);
+                const audience = escapeHtml(lecture.audience);
+                // 강의명 아래 줄: 교육장소 · 계약 주체
+                const place = [escapeHtml(lecture.location), lecture.contractor ? '계약 ' + escapeHtml(lecture.contractor) : ''].filter(Boolean).join(' · ');
 
                 return `
                 <tr>
                     <td class="col-no" style="color: var(--text-muted);">${index + 1}</td>
                     <td class="col-date">${formatDate(lecture.date)}</td>
                     <td class="col-hours">${lecture.duration ? lecture.duration + 'h' : '-'}</td>
-                    <td class="col-name" title="${name}">${name}</td>
-                    <td class="col-client" title="${client}">${client}</td>
-                    <td class="col-audience${lecture.audience ? '' : ' is-empty'}" title="${audience}">${audience}</td>
-                    <td class="col-contractor${lecture.contractor ? '' : ' is-empty'}" title="${contractor}">${contractor}</td>
-                    <td class="col-location${lecture.location ? '' : ' is-empty'}" title="${location}">${location}</td>
+                    <td class="col-name" title="${[name, place].filter(Boolean).join('\n')}"><span class="cell-main${name ? '' : ' is-blank'}">${name || '(강의명 없음)'}</span>${place ? `<span class="cell-sub">${place}</span>` : ''}</td>
+                    <td class="col-client" title="${[client, audience].filter(Boolean).join('\n')}"><span class="cell-main">${client}</span>${audience ? `<span class="cell-sub">${audience}</span>` : ''}</td>
                     <td class="col-fee amount">${hasFee ? formatCurrency(lecture.fee) : '<span class="nofee">강의료 미입력</span>'}</td>
                     <td class="col-net amount${hasFee ? '' : ' is-empty'}" style="color: var(--success); font-weight: 500;">${formatCurrency(netPayment)}${owedLine}</td>
                     <td class="col-status" title="${escapeHtml(pay.title)}">${pay.html}</td>
@@ -1661,7 +1782,7 @@
                 </tr>
             `}).join('') + (remaining > 0 ? `
                 <tr class="load-more-row">
-                    <td class="col-more" colspan="12">
+                    <td class="col-more" colspan="9">
                         <button type="button" class="btn btn-secondary" onclick="showMoreLectures()">더 보기 (${remaining.toLocaleString()}건 남음)</button>
                     </td>
                 </tr>` : '');
@@ -1712,7 +1833,7 @@
             const alert = document.getElementById('feeAlert');
             const nofeeView = document.getElementById('paymentFilter').value === 'nofee';
             alert.hidden = !s.missingFeeCount || nofeeView;
-            document.getElementById('feeAlertText').textContent = `강의료가 비어 있는 강의가 ${s.missingFeeCount}건 있습니다. 미수금 계산에서 빠져 있어요.`;
+            document.getElementById('feeAlertText').textContent = `강의료가 비어 있는 강의 ${s.missingFeeCount}건 · 미수금 계산에서 빠져 있어요`;
             document.getElementById('sumHours').textContent = s.sumHours.toLocaleString() + '시간';
             // 좁은 화면에서는 교육시간 칸을 숨기고 건수 옆에 함께 보여준다
             document.getElementById('sumHoursInline').textContent = ' · ' + s.sumHours.toLocaleString() + '시간';
@@ -1800,13 +1921,16 @@
             });
         });
 
+        const initialParams = new URLSearchParams(location.search);
+
         // 처음 한 번만: 연도 필터의 기본값을 올해(한국시간)로. 올해 데이터가 없으면 전체 그대로.
+        // 주소에 남은 필터(?year= ?month= ?pay= ?q= ?sort=)가 있으면 그것을 먼저 쓴다
         let defaultYearApplied = false;
         function selectDefaultYear() {
             if (defaultYearApplied) return;
             defaultYearApplied = true;
             // 통계 화면에서 넘어오면 주소의 ?year=를 먼저 쓴다
-            const asked = new URLSearchParams(location.search).get('year');
+            const asked = initialParams.get('year');
             const thisYear = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 4);
             const select = document.getElementById('yearFilter');
             const pick = [asked, thisYear].find(y => y && [...select.options].some(o => o.value === y));
@@ -1814,6 +1938,22 @@
                 select.value = pick;
                 updateMonthFilter();
             }
+            const setIf = (id, value) => {
+                const el = document.getElementById(id);
+                if (value && !el.disabled && [...el.options].some(o => o.value === value)) el.value = value;
+            };
+            setIf('monthFilter', initialParams.get('month'));
+            setIf('paymentFilter', initialParams.get('pay'));
+            if (initialParams.get('q')) document.getElementById('searchInput').value = initialParams.get('q');
+            const sort = (initialParams.get('sort') || '').split(':');
+            const sortable = [...document.querySelectorAll('.table th.sortable')].map(th => th.dataset.sort);
+            if (sortable.includes(sort[0]) && (sort[1] === 'asc' || sort[1] === 'desc')) {
+                currentSort.field = sort[0];
+                currentSort.direction = sort[1];
+                paintSortHeaders();
+            }
+            // 걸린 필터가 있으면 모바일에서도 필터를 펼쳐 둔다
+            if (initialParams.get('month') || initialParams.get('pay')) document.getElementById('filterToggle').click();
         }
 
         // 통계 화면의 "수정 →"으로 넘어오면(?edit=<id>) 처음 한 번 그 강의 수정 창을 연다
@@ -1821,7 +1961,7 @@
         function openEditFromUrl() {
             if (editParamHandled) return;
             editParamHandled = true;
-            const id = new URLSearchParams(location.search).get('edit');
+            const id = initialParams.get('edit');
             if (id && window.getLectures().some(l => l.id === id)) editLecture(id);
         }
 
