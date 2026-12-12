@@ -610,6 +610,95 @@
             gap: 0.75rem;
         }
 
+        /* ================ 2차: 받은 금액·밀린 기간·강의료 미입력 ================ */
+        .form-group[hidden] {
+            display: none;
+        }
+
+        .summary-note {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .summary-note .old {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        /* 셀 안의 둘째 줄(밀린 날 수, 남은 금액) */
+        .table td small {
+            display: block;
+            margin-top: 2px;
+            font-size: 0.6875rem;
+            font-weight: 400;
+            line-height: 1.3;
+            color: var(--text-muted);
+        }
+
+        .table td small.old {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .table td small.owed {
+            color: var(--warning);
+        }
+
+        .badge-neutral {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+
+        .nofee {
+            display: inline-block;
+            padding: 0.125rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            color: #b45309;
+            background: rgba(245, 158, 11, 0.12);
+        }
+
+        .fee-alert {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            padding: 0.625rem 1rem;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: var(--radius-lg);
+            background: rgba(245, 158, 11, 0.07);
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+
+        .fee-alert[hidden] {
+            display: none;
+        }
+
+        .fee-alert button {
+            margin-left: auto;
+            padding: 0.25rem 0.75rem;
+            border: 1px solid rgba(245, 158, 11, 0.5);
+            border-radius: 9999px;
+            background: var(--bg-primary);
+            font: inherit;
+            font-size: 0.8125rem;
+            color: #b45309;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+            .table tbody td.col-status small,
+            .table tbody td.col-net small {
+                display: inline;
+                margin: 0 0 0 0.375rem;
+            }
+        }
+
         /* ================ Utilities ================ */
         .text-success { color: var(--success); }
         .text-warning { color: var(--warning); }
@@ -866,14 +955,21 @@
                 <span class="summary-label">실지급액</span>
                 <span class="summary-value" id="sumNet">-</span>
             </div>
-            <button type="button" class="summary-item summary-outstanding" id="outstandingBtn" aria-pressed="false" title="누르면 입금 대기·일부입금 강의만 봅니다">
+            <button type="button" class="summary-item summary-outstanding" id="outstandingBtn" aria-pressed="false" title="강의일이 지났는데 아직 받지 못한 돈입니다. 누르면 그 강의만 봅니다">
                 <span class="summary-label">미수금 <span id="sumOutstandingCount"></span></span>
                 <span class="summary-value" id="sumOutstanding">-</span>
+                <span class="summary-note" id="sumOutstandingNote" hidden></span>
             </button>
             <div class="summary-item summary-hours">
                 <span class="summary-label">교육시간</span>
                 <span class="summary-value" id="sumHours">-</span>
             </div>
+        </div>
+
+        <!-- 강의료가 비어 있는 강의 알림 -->
+        <div class="fee-alert" id="feeAlert" role="status" hidden>
+            <span id="feeAlertText"></span>
+            <button type="button" id="feeAlertBtn">모아 보기</button>
         </div>
 
         <!-- 월별 추이: 선택한 연도의 월별 강의료 -->
@@ -938,7 +1034,10 @@
                             <option value="pending">대기</option>
                             <option value="paid">완료</option>
                             <option value="partial">일부입금</option>
-                            <option value="outstanding">미수(대기+일부)</option>
+                            <option value="outstanding">미수(강의 지남)</option>
+                            <option value="overdue">60일 넘은 미수</option>
+                            <option value="upcoming">예정(강의 전)</option>
+                            <option value="nofee">강의료 미입력</option>
                         </select>
                     </div>
                     <div class="filter-group mobile-sort">
@@ -1082,6 +1181,11 @@
                             <option value="partial">일부입금</option>
                         </select>
                     </div>
+                    <div class="form-group" id="receivedGroup" hidden>
+                        <label class="form-label" for="editReceived">받은 금액</label>
+                        <input type="text" inputmode="numeric" autocomplete="off" class="form-control" id="editReceived" placeholder="지금까지 들어온 금액" aria-describedby="editReceivedHint">
+                        <span class="amount-hint" id="editReceivedHint"></span>
+                    </div>
                     <div class="form-group full-width">
                         <label class="form-label" for="editNotes">기타사항</label>
                         <textarea class="form-control" id="editNotes"></textarea>
@@ -1101,7 +1205,7 @@
     <datalist id="dlContractor"></datalist>
     <datalist id="dlLocation"></datalist>
 
-    <script src="js/lecture-stats.js?v=2"></script>
+    <script src="js/lecture-stats.js?v=3"></script>
 
     </div><!-- End of mainContent -->
 
@@ -1261,18 +1365,40 @@
         // Add event listeners for auto-calculation
         document.addEventListener('DOMContentLoaded', function() {
             // Edit form
-            ['editFee', 'editNetPayment'].forEach((id) => {
+            ['editFee', 'editNetPayment', 'editReceived'].forEach((id) => {
                 const input = document.getElementById(id);
                 const onInput = (e) => {
                     if (e.isComposing) return;   // 한글 조합 중에는 건드리지 않고, 조합이 끝나면 정리한다
                     reformatAmountInput(input);
                     if (id === 'editFee') updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment');
+                    updateReceivedHint();
                 };
                 input.addEventListener('input', onInput);
                 input.addEventListener('compositionend', onInput);
             });
-            document.getElementById('editTaxDeduction').addEventListener('change', () => updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment'));
+            document.getElementById('editTaxDeduction').addEventListener('change', () => {
+                updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment');
+                updateReceivedHint();
+            });
+            document.getElementById('editPaymentStatus').addEventListener('change', toggleReceived);
         });
+
+        // 일부입금일 때만 "받은 금액" 칸을 보인다
+        function toggleReceived() {
+            const partial = document.getElementById('editPaymentStatus').value === 'partial';
+            document.getElementById('receivedGroup').hidden = !partial;
+            updateReceivedHint();
+        }
+
+        // 받은 금액 아래: 남은 금액(실지급액 − 받은 금액)
+        function updateReceivedHint() {
+            const hint = document.getElementById('editReceivedHint');
+            const received = amountOf('editReceived');
+            const net = amountOf('editNetPayment');
+            if (!received) hint.textContent = net ? '비워 두면 실지급액 전부를 미수로 봅니다' : '';
+            else if (net && received >= net) hint.textContent = '실지급액 이상입니다. 다 받았으면 입금 여부를 "완료"로 바꿔 주세요';
+            else hint.textContent = LectureStats.koreanAmount(received) + ' · 남은 금액 ' + formatCurrency(net - received);
+        }
 
         // ================ UI Functions ================
         function hideLoading() {
@@ -1323,8 +1449,16 @@
                 filtered = filtered.filter(l => l.date && l.date.substring(5, 7) === monthFilter);
             }
 
+            const today = LectureStats.koreaToday();
+            const due = l => LectureStats.isOutstanding(l) && !LectureStats.isUpcoming(l, today);
             if (paymentFilter === 'outstanding') {
-                filtered = filtered.filter(LectureStats.isOutstanding);
+                filtered = filtered.filter(due);
+            } else if (paymentFilter === 'overdue') {
+                filtered = filtered.filter(l => due(l) && l.date && LectureStats.daysSince(l.date, today) > LectureStats.OVERDUE_DAYS);
+            } else if (paymentFilter === 'upcoming') {
+                filtered = filtered.filter(l => LectureStats.isOutstanding(l) && LectureStats.isUpcoming(l, today));
+            } else if (paymentFilter === 'nofee') {
+                filtered = filtered.filter(l => !LectureStats.hasFee(l));
             } else if (paymentFilter !== 'all') {
                 filtered = filtered.filter(l => l.paymentStatus === paymentFilter);
             }
@@ -1476,9 +1610,15 @@
             const visible = mobileQuery.matches ? filtered.slice(0, mobileLimit) : filtered;
             const remaining = filtered.length - visible.length;
 
+            const today = LectureStats.koreaToday();
             tbody.innerHTML = visible.map((lecture, index) => {
                 // 저장된 실지급액이 있으면 사용, 없으면 계산
                 const netPayment = lecture.netPayment || calculateNetPayment(lecture.fee || 0, lecture.taxDeduction);
+                const hasFee = LectureStats.hasFee(lecture);
+                const pay = paymentCell(lecture, today);
+                const owed = LectureStats.owedOf(lecture);
+                // 받은 금액을 적은 일부입금만 남은 금액을 보인다(안 적었으면 실지급액과 같아 중복)
+                const owedLine = lecture.paymentStatus === 'partial' && owed > 0 && LectureStats.receivedOf(lecture) > 0 ? `<small class="owed">남은 ${formatCurrency(owed)}</small>` : '';
 
                 const name = escapeHtml(lecture.name) || '';
                 const client = escapeHtml(lecture.client) || '';
@@ -1496,9 +1636,9 @@
                     <td class="col-audience${lecture.audience ? '' : ' is-empty'}" title="${audience}">${audience}</td>
                     <td class="col-contractor${lecture.contractor ? '' : ' is-empty'}" title="${contractor}">${contractor}</td>
                     <td class="col-location${lecture.location ? '' : ' is-empty'}" title="${location}">${location}</td>
-                    <td class="col-fee amount">${formatCurrency(lecture.fee)}</td>
-                    <td class="col-net amount" style="color: var(--success); font-weight: 500;">${formatCurrency(netPayment)}</td>
-                    <td class="col-status">${getPaymentBadge(lecture.paymentStatus)}</td>
+                    <td class="col-fee amount">${hasFee ? formatCurrency(lecture.fee) : '<span class="nofee">강의료 미입력</span>'}</td>
+                    <td class="col-net amount${hasFee ? '' : ' is-empty'}" style="color: var(--success); font-weight: 500;">${formatCurrency(netPayment)}${owedLine}</td>
+                    <td class="col-status" title="${escapeHtml(pay.title)}">${pay.html}</td>
                     <td class="col-actions">
                         <div class="actions">
                             <button type="button" class="btn-icon" data-action="edit" data-id="${escapeHtml(lecture.id)}" title="수정" aria-label="수정">
@@ -1532,14 +1672,47 @@
             document.getElementById('totalNetSum').style.color = 'var(--success)';
         }
 
+        // 입금 칸: 상태 배지와, 강의일이 지난 미수면 강의 후 날 수(60일 넘으면 빨갛게)
+        function paymentCell(lecture, today) {
+            const status = lecture.paymentStatus;
+            const owed = LectureStats.owedOf(lecture);
+            if (status === 'paid') return { html: getPaymentBadge('paid'), title: '입금 완료' };
+            if (status !== 'pending' && status !== 'partial') return { html: getPaymentBadge(status), title: '' };
+            const label = status === 'partial' ? '일부입금' : '입금 대기';
+            if (LectureStats.isUpcoming(lecture, today)) {
+                return { html: '<span class="badge badge-neutral">예정</span>', title: label + ' · 강의 전' + (owed ? ' · 받을 돈 ' + formatCurrency(owed) : '') };
+            }
+            if (!owed || !lecture.date) {
+                return { html: getPaymentBadge(status), title: label + (LectureStats.hasFee(lecture) ? '' : ' · 강의료 미입력') };
+            }
+            const days = LectureStats.daysSince(lecture.date, today);
+            const old = days > LectureStats.OVERDUE_DAYS;
+            return {
+                html: getPaymentBadge(status) + `<small class="${old ? 'old' : ''}">${days}일</small>`,
+                title: `${label} · 강의 후 ${days}일 · 받을 돈 ${formatCurrency(owed)}`,
+            };
+        }
+
         // 요약 줄: 현재 필터에 걸린 강의 기준
         function updateDashboard(filtered) {
-            const s = LectureStats.summarize(filtered || lastFiltered);
+            const s = LectureStats.summarize(filtered || lastFiltered, LectureStats.koreaToday());
             document.getElementById('sumCount').textContent = s.count.toLocaleString() + '건';
             document.getElementById('sumFee').textContent = s.sumFee ? formatCurrency(s.sumFee) : '₩0';
             document.getElementById('sumNet').textContent = s.sumNet ? formatCurrency(s.sumNet) : '₩0';
             document.getElementById('sumOutstanding').textContent = s.outstandingNet ? formatCurrency(s.outstandingNet) : '₩0';
             document.getElementById('sumOutstandingCount').textContent = s.outstandingCount ? `(${s.outstandingCount}건)` : '';
+            // 미수 카드 아래: 60일 넘은 것과 강의 전(예정)
+            const notes = [];
+            if (s.overdueCount) notes.push(`<span class="old">60일 넘음 ${s.overdueCount}건 ${formatCurrency(s.overdueNet)}</span>`);
+            if (s.upcomingCount) notes.push(`예정 ${s.upcomingCount}건`);
+            const note = document.getElementById('sumOutstandingNote');
+            note.innerHTML = notes.join(' · ');
+            note.hidden = !notes.length;
+            // 강의료가 비어 있는 강의 알림(그것만 보고 있을 때는 숨김)
+            const alert = document.getElementById('feeAlert');
+            const nofeeView = document.getElementById('paymentFilter').value === 'nofee';
+            alert.hidden = !s.missingFeeCount || nofeeView;
+            document.getElementById('feeAlertText').textContent = `강의료가 비어 있는 강의가 ${s.missingFeeCount}건 있습니다. 미수금 계산에서 빠져 있어요.`;
             document.getElementById('sumHours').textContent = s.sumHours.toLocaleString() + '시간';
             // 좁은 화면에서는 교육시간 칸을 숨기고 건수 옆에 함께 보여준다
             document.getElementById('sumHoursInline').textContent = ' · ' + s.sumHours.toLocaleString() + '시간';
@@ -1549,6 +1722,11 @@
             const year = document.getElementById('yearFilter').value;
             document.getElementById('statsLink').href = '/lecture-stats.html' + (year === 'all' ? '?period=all' : '?period=' + encodeURIComponent(year));
         }
+
+        document.getElementById('feeAlertBtn').addEventListener('click', function() {
+            document.getElementById('paymentFilter').value = 'nofee';
+            applyFilters();
+        });
 
         // 미수금을 누르면 미수만 보고, 다시 누르면 전체로 돌아간다
         document.getElementById('outstandingBtn').addEventListener('click', function() {
@@ -1681,6 +1859,8 @@
             document.getElementById('editNotes').value = lecture.notes || '';
             if (lecture.netPayment) setAmount('editNetPayment', lecture.netPayment);
             else updateNetPaymentDisplay('editFee', 'editTaxDeduction', 'editNetPayment');
+            setAmount('editReceived', lecture.paymentStatus === 'partial' ? lecture.receivedAmount : 0);
+            toggleReceived();
         }
 
         // 창을 연 때의 입력값. 닫을 때 이것과 다르면 정말 닫을지 묻는다
@@ -1739,6 +1919,13 @@
             const taxDeduction = document.getElementById('editTaxDeduction').value;
             const manualNetPayment = amountOf('editNetPayment');
             const netPayment = manualNetPayment || calculateNetPayment(fee, taxDeduction);
+            const paymentStatus = document.getElementById('editPaymentStatus').value;
+            const receivedAmount = paymentStatus === 'partial' ? amountOf('editReceived') : 0;
+            if (receivedAmount && netPayment && receivedAmount >= netPayment) {
+                showToast('받은 금액이 실지급액 이상입니다. 다 받았으면 입금 여부를 "완료"로 바꿔 주세요.', 'error');
+                document.getElementById('editReceived').focus();
+                return;
+            }
 
             const lectureData = {
                 date: document.getElementById('editLectureDate').value,
@@ -1751,7 +1938,8 @@
                 fee: fee,
                 taxDeduction: taxDeduction,
                 netPayment: netPayment,
-                paymentStatus: document.getElementById('editPaymentStatus').value,
+                paymentStatus: paymentStatus,
+                receivedAmount: receivedAmount,
                 notes: document.getElementById('editNotes').value
             };
 
@@ -1907,6 +2095,8 @@
                     '세금공제': taxLabels[lecture.taxDeduction] || '',
                     '실지급액': netPayment,
                     '입금여부': paymentLabels[lecture.paymentStatus] || '',
+                    '받은 금액': LectureStats.receivedOf(lecture),
+                    '미수': LectureStats.owedOf(lecture),
                     '기타사항': lecture.notes || ''
                 };
             });
@@ -1927,6 +2117,8 @@
                 '세금공제': '',
                 '실지급액': totalNet,
                 '입금여부': '',
+                '받은 금액': filtered.reduce((sum, l) => sum + LectureStats.receivedOf(l), 0),
+                '미수': filtered.reduce((sum, l) => sum + LectureStats.owedOf(l), 0),
                 '기타사항': ''
             });
 
@@ -1948,6 +2140,8 @@
                 { wch: 10 },  // 세금공제
                 { wch: 12 },  // 실지급액
                 { wch: 10 },  // 입금여부
+                { wch: 12 },  // 받은 금액
+                { wch: 12 },  // 미수
                 { wch: 25 }   // 기타사항
             ];
 

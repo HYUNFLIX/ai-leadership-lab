@@ -6,7 +6,7 @@ import {
 const LECTURE_SPEC = {
   date: 'date', name: 'string', client: 'string', duration: 'number', audience: 'string', contractor: 'string',
   location: 'string', fee: 'number', taxDeduction: TAX_DEDUCTIONS, netPayment: 'number',
-  paymentStatus: PAYMENT_STATUSES, notes: 'string',
+  paymentStatus: PAYMENT_STATUSES, receivedAmount: 'number', notes: 'string',
 };
 const CLIENT_SPEC = {
   companyName: 'string', status: CLIENT_STATUSES, contactName: 'string', contactTitle: 'string',
@@ -28,6 +28,7 @@ const REQUIRED = {
 const LABELS = {
   date: '강의일자', name: '강의명', client: '고객사', duration: '교육시간', audience: '대상', contractor: '계약주체',
   location: '교육장소', fee: '강의료', taxDeduction: '세금공제', netPayment: '실지급액', paymentStatus: '입금 여부',
+  receivedAmount: '받은 금액',
   notes: '기타사항', companyName: '회사명', status: '영업 단계', contactName: '담당자', contactTitle: '직함',
   contactPhone: '연락처', contactEmail: '이메일', memo: '메모', followUpDate: '팔로업 날짜', interests: '관심 분야',
 };
@@ -39,7 +40,7 @@ const VALUE_LABELS = {
 
 function display(key, value) {
   if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return '-';
-  if (key === 'fee' || key === 'netPayment') return '₩' + Number(value).toLocaleString('en-US');
+  if (key === 'fee' || key === 'netPayment' || key === 'receivedAmount') return '₩' + Number(value).toLocaleString('en-US');
   if (key === 'duration') return value + '시간';
   if (VALUE_LABELS[key]) return VALUE_LABELS[key][value] || String(value);
   if (Array.isArray(value)) return value.join(', ');

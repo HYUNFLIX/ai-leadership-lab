@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-const { netPaymentOf, isOutstanding, summarize, monthlyTotals, suggestions } = createRequire(import.meta.url)('../lecture-stats.js');
+const { netPaymentOf, receivedOf, owedOf, isOutstanding, hasFee, isUpcoming, daysSince, koreaToday, summarize, monthlyTotals, suggestions } = createRequire(import.meta.url)('../lecture-stats.js');
 
 const L = [
   { id: 'a', date: '2026-10-05', name: 'AI 리더십 워크숍', client: '가나전자', location: '서울', duration: 4, fee: 2000000, taxDeduction: '3.3', paymentStatus: 'paid' },
@@ -20,18 +20,63 @@ test('netPaymentOf: 저장된 값이 우선, 없으면 세금공제로 계산', 
   assert.equal(netPaymentOf({}), 0);
 });
 
-test('isOutstanding: 대기와 일부입금만 미수', () => {
-  assert.equal(isOutstanding({ paymentStatus: 'pending' }), true);
-  assert.equal(isOutstanding({ paymentStatus: 'partial' }), true);
-  assert.equal(isOutstanding({ paymentStatus: 'paid' }), false);
+test('isOutstanding: 받을 돈이 남은 대기·일부입금만 미수', () => {
+  assert.equal(isOutstanding({ fee: 1000000, paymentStatus: 'pending' }), true);
+  assert.equal(isOutstanding({ fee: 1000000, paymentStatus: 'partial' }), true);
+  assert.equal(isOutstanding({ fee: 1000000, paymentStatus: 'partial', receivedAmount: 1000000 }), false);  // 다 받음
+  assert.equal(isOutstanding({ fee: 1000000, paymentStatus: 'paid' }), false);
+  assert.equal(isOutstanding({ paymentStatus: 'pending' }), false);   // 강의료 미입력은 미수가 아님
   assert.equal(isOutstanding({}), false);
+});
+
+test('receivedOf·owedOf: 일부입금은 받은 금액을 뺀 나머지가 미수', () => {
+  const part = { fee: 1000000, taxDeduction: '3.3', paymentStatus: 'partial', receivedAmount: 400000 };
+  assert.equal(receivedOf(part), 400000);
+  assert.equal(owedOf(part), 967000 - 400000);
+  assert.equal(owedOf({ ...part, receivedAmount: undefined }), 967000);       // 받은 금액을 안 적으면 전액 미수
+  assert.equal(receivedOf({ ...part, receivedAmount: 5000000 }), 967000);     // 실지급액을 넘지 않음
+  assert.equal(receivedOf({ ...part, receivedAmount: -3 }), 0);
+  assert.equal(receivedOf({ fee: 1000000, paymentStatus: 'paid' }), 1000000);
+  assert.equal(owedOf({ fee: 1000000, paymentStatus: 'paid', receivedAmount: 10 }), 0);
+  assert.equal(receivedOf({ fee: 1000000, paymentStatus: 'pending', receivedAmount: 10 }), 0);  // 대기면 무시
+});
+
+test('hasFee·isUpcoming·daysSince·koreaToday', () => {
+  assert.equal(hasFee({ fee: 1 }), true);
+  assert.equal(hasFee({ netPayment: 5 }), true);
+  assert.equal(hasFee({ fee: 0 }), false);
+  assert.equal(isUpcoming({ date: '2026-12-20' }, '2026-12-12'), true);
+  assert.equal(isUpcoming({ date: '2026-12-12' }, '2026-12-12'), false);
+  assert.equal(isUpcoming({ date: '2026-12-20' }), false);
+  assert.equal(daysSince('2026-10-13', '2026-12-12'), 60);
+  assert.equal(daysSince('2026-03-01', '2026-02-28'), -1);
+  assert.equal(koreaToday(Date.parse('2026-12-11T15:30:00Z')), '2026-12-12');   // 한국은 이미 다음 날
 });
 
 test('summarize: 건수·합계·미수금', () => {
   assert.deepEqual(summarize(L), {
     count: 5, sumFee: 7500000, sumNet: 7602000, sumHours: 15.5, outstandingCount: 2, outstandingNet: 4300000,
+    overdueCount: 0, overdueNet: 0, upcomingCount: 0, upcomingNet: 0, missingFeeCount: 1,
   });
-  assert.deepEqual(summarize([]), { count: 0, sumFee: 0, sumNet: 0, sumHours: 0, outstandingCount: 0, outstandingNet: 0 });
+  assert.deepEqual(summarize([]), { count: 0, sumFee: 0, sumNet: 0, sumHours: 0, outstandingCount: 0, outstandingNet: 0,
+    overdueCount: 0, overdueNet: 0, upcomingCount: 0, upcomingNet: 0, missingFeeCount: 0 });
+});
+
+test('summarize(today): 강의 전은 예정, 60일 넘은 미수는 따로', () => {
+  const list = [
+    ...L,
+    { id: 'f', date: '2026-12-20', fee: 500000, paymentStatus: 'pending' },                           // 예정
+    { id: 'g', date: '2026-08-01', fee: 800000, paymentStatus: 'partial', receivedAmount: 300000 },   // 일부, 오래됨
+    { id: 'h', date: '2026-07-01', paymentStatus: 'pending' },                                         // 강의료 미입력
+  ];
+  const s = summarize(list, '2026-11-10');
+  assert.equal(s.outstandingCount, 3);                 // b(10/20), c(11/03), g(08/01)
+  assert.equal(s.outstandingNet, 3300000 + 1000000 + 500000);
+  assert.equal(s.overdueCount, 1);                     // g: 101일
+  assert.equal(s.overdueNet, 500000);
+  assert.equal(s.upcomingCount, 1);
+  assert.equal(s.upcomingNet, 500000);
+  assert.equal(s.missingFeeCount, 2);                  // e, h
 });
 
 test('monthlyTotals: 항상 12개, 해당 연도만 센다', () => {

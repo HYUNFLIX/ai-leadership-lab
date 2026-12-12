@@ -17,21 +17,71 @@
     return lecture.netPayment || calculateNetPayment(lecture.fee || 0, lecture.taxDeduction);
   }
 
-  // 일부입금은 받은 금액을 따로 기록하지 않으므로 전액을 미수로 본다
-  function isOutstanding(lecture) {
-    return lecture.paymentStatus === 'pending' || lecture.paymentStatus === 'partial';
+  // ── 입금: 받은 돈과 받을 돈 ──
+  // 완료는 실지급액 전부, 일부입금은 기록한 받은 금액(receivedAmount, 실지급액을 넘지 않게), 대기는 0
+  function receivedOf(lecture) {
+    if (lecture.paymentStatus === 'paid') return netPaymentOf(lecture);
+    if (lecture.paymentStatus === 'partial') {
+      return Math.min(Math.max(Math.floor(Number(lecture.receivedAmount) || 0), 0), netPaymentOf(lecture));
+    }
+    return 0;
   }
 
-  function summarize(lectures) {
-    var out = { count: lectures.length, sumFee: 0, sumNet: 0, sumHours: 0, outstandingCount: 0, outstandingNet: 0 };
+  // 받을 돈 = 실지급액 − 받은 돈 (대기·일부입금만)
+  function owedOf(lecture) {
+    if (lecture.paymentStatus !== 'pending' && lecture.paymentStatus !== 'partial') return 0;
+    return netPaymentOf(lecture) - receivedOf(lecture);
+  }
+
+  // 미수: 받을 돈이 남은 강의. 강의료가 비어 있으면 받을 돈을 알 수 없으므로 미수가 아니라 "강의료 미입력"으로 본다
+  function isOutstanding(lecture) {
+    return owedOf(lecture) > 0;
+  }
+
+  function hasFee(lecture) {
+    return Number(lecture.fee) > 0 || Number(lecture.netPayment) > 0;
+  }
+
+  // 강의일이 오늘보다 뒤면 아직 받을 때가 아니다(예정)
+  function isUpcoming(lecture, today) {
+    return !!(today && lecture.date && lecture.date > today);
+  }
+
+  // 'YYYY-MM-DD' 두 날짜 사이의 날 수
+  function daysSince(date, today) {
+    var a = Date.parse(date + 'T00:00:00Z'), b = Date.parse(today + 'T00:00:00Z');
+    return isNaN(a) || isNaN(b) ? 0 : Math.round((b - a) / 86400000);
+  }
+
+  // 한국시간 오늘 'YYYY-MM-DD'
+  function koreaToday(now) {
+    return new Date((now === undefined ? Date.now() : now) + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+
+  // 강의 후 이 날 수가 지나도록 못 받으면 "오래된 미수"
+  var OVERDUE_DAYS = 60;
+
+  // today를 주면 미수는 강의일이 지난 것만, 강의 전인 받을 돈은 예정으로 따로 센다
+  function summarize(lectures, today) {
+    var out = { count: lectures.length, sumFee: 0, sumNet: 0, sumHours: 0, outstandingCount: 0, outstandingNet: 0,
+      overdueCount: 0, overdueNet: 0, upcomingCount: 0, upcomingNet: 0, missingFeeCount: 0 };
     lectures.forEach(function (l) {
-      var net = netPaymentOf(l);
       out.sumFee += l.fee || 0;
-      out.sumNet += net;
+      out.sumNet += netPaymentOf(l);
       out.sumHours += Number(l.duration) || 0;
-      if (isOutstanding(l)) {
-        out.outstandingCount += 1;
-        out.outstandingNet += net;
+      if (!hasFee(l)) out.missingFeeCount += 1;
+      var owed = owedOf(l);
+      if (owed <= 0) return;
+      if (isUpcoming(l, today)) {
+        out.upcomingCount += 1;
+        out.upcomingNet += owed;
+        return;
+      }
+      out.outstandingCount += 1;
+      out.outstandingNet += owed;
+      if (today && l.date && daysSince(l.date, today) > OVERDUE_DAYS) {
+        out.overdueCount += 1;
+        out.overdueNet += owed;
       }
     });
     return out;
@@ -103,7 +153,8 @@
     return parts.join(' ') + ' 원';
   }
 
-  var api = { netPaymentOf: netPaymentOf, isOutstanding: isOutstanding, summarize: summarize, monthlyTotals: monthlyTotals, suggestions: suggestions,
+  var api = { netPaymentOf: netPaymentOf, receivedOf: receivedOf, owedOf: owedOf, isOutstanding: isOutstanding, hasFee: hasFee,
+    isUpcoming: isUpcoming, daysSince: daysSince, koreaToday: koreaToday, OVERDUE_DAYS: OVERDUE_DAYS, summarize: summarize, monthlyTotals: monthlyTotals, suggestions: suggestions,
     parseAmount: parseAmount, formatAmount: formatAmount, koreanAmount: koreanAmount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LectureStats = api;

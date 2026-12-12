@@ -343,6 +343,25 @@ test('taxSummary · netFlow: 원천징수 유형별 세액, 월별 입금·미�
   assert.equal(flow[11].upcoming, Math.round(3000000 * 0.967));
 });
 
+test('일부입금: 받은 금액은 입금으로, 나머지만 미수·경과로 센다', () => {
+  const list = [
+    { id: 'p', date: '2026-05-10', client: '가나전자', duration: 2, fee: 2000000, taxDeduction: 'none', paymentStatus: 'partial', receivedAmount: 500000 },
+    { id: 'q', date: '2026-05-20', client: '가나전자', duration: 2, fee: 1000000, taxDeduction: 'none', paymentStatus: 'partial', receivedAmount: 1000000 },
+    { id: 'r', date: '2026-05-25', client: '가나전자', duration: 2, paymentStatus: 'pending' },
+  ];
+  const flow = A.netFlow(list, '2026-05-01', '2026-05-31', '2026-06-30');
+  assert.equal(flow[0].paid, 500000 + 1000000);
+  assert.equal(flow[0].due, 1500000);
+  const ag = A.aging(list, '2026-06-30', 'fee');
+  assert.equal(ag.count, 1);                     // q는 다 받았고, r은 강의료 미입력
+  assert.equal(ag.total, 1500000);
+  assert.equal(A.aging(list, '2026-06-30', 'net').total, 1500000);
+  const { items } = A.kpis(list, A.periodRange('2026', list, '2026-06-30'), 'fee', '2026-06-30');
+  const out = items.find((x) => x.id === 'outstanding');
+  assert.equal(out.value, 1500000);
+  assert.deepEqual(out.lectureIds, ['p']);
+});
+
 test('periodRange: 시간 막대로 고른 달 구간은 바로 앞 같은 길이와 비교한다', () => {
   // TODAY(2026-06-30)가 끝 달 안에 있으면 지표는 오늘까지, 비교도 앞 구간의 같은 날까지
   const r = A.periodRange('2026-03~2026-08', L, TODAY);

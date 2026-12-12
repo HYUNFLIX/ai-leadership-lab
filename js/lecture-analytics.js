@@ -125,6 +125,14 @@
     return money === 'net' ? Stats.netPaymentOf(lecture) : (Number(lecture.fee) || 0);
   }
 
+  // 받을 돈(미수). 실지급액 기준이면 그대로, 강의료 기준이면 받을 돈의 비율만큼 강의료를 센다(일부입금)
+  function owedMoney(lecture, money) {
+    const owed = Stats.owedOf(lecture);
+    if (money === 'net') return owed;
+    const net = Stats.netPaymentOf(lecture);
+    return net ? Math.round((Number(lecture.fee) || 0) * owed / net) : 0;
+  }
+
   // 시간당 단가: 강의료와 교육시간이 둘 다 있는 강의만 센다
   function rateParts(lectures, money) {
     let sum = 0, hours = 0, excluded = 0;
@@ -193,7 +201,7 @@
       top5Ids: top5.reduce((acc, c) => acc.concat(ids(c.lectures)), []),
       repeat,
       outstanding: {
-        sum: owing.reduce((s, l) => s + Stats.netPaymentOf(l), 0),
+        sum: owing.reduce((s, l) => s + Stats.owedOf(l), 0),
         count: owing.length,
         avgAge: Math.round(owingAge),
         lectureIds: ids(owing),
@@ -702,7 +710,7 @@
     const upcoming = { count: 0, money: 0, lectureIds: [] };
     all.forEach((l) => {
       if (!Stats.isOutstanding(l) || !isDate(l.date)) return;
-      const m = moneyOf(l, money);
+      const m = owedMoney(l, money);
       if (l.date > today) { upcoming.count += 1; upcoming.money += m; upcoming.lectureIds.push(l.id); return; }
       const age = daysBetween(l.date, today);
       const i = AGING.findIndex((b) => age >= b.min && age <= b.max);
@@ -734,7 +742,7 @@
     return { rows: used, withheld, fee: used.reduce((s, r) => s + r.fee, 0), net: used.reduce((s, r) => s + r.net, 0) };
   }
 
-  // 월별 실지급액: 입금 완료 / 미수(강의 지남) / 예정(강의 전)
+  // 월별 실지급액: 입금 완료(일부입금의 받은 금액 포함) / 미수(강의 지남) / 예정(강의 전)
   function netFlow(all, from, to, today) {
     const keys = monthKeys(from, to);
     const rows = keys.map((key) => ({ key, paid: 0, due: 0, upcoming: 0, lectureIds: [] }));
@@ -742,10 +750,10 @@
     within(all, from, to).forEach((l) => {
       const r = at.get(l.date.slice(0, 7));
       if (!r) return;
-      const net = Stats.netPaymentOf(l);
-      if (!Stats.isOutstanding(l)) r.paid += net;
-      else if (l.date > today) r.upcoming += net;
-      else r.due += net;
+      const owed = Stats.owedOf(l);
+      r.paid += Stats.netPaymentOf(l) - owed;
+      if (l.date > today) r.upcoming += owed;
+      else r.due += owed;
       r.lectureIds.push(l.id);
     });
     return rows;

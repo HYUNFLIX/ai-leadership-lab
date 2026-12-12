@@ -10,7 +10,7 @@ const LECTURES = process.env.LECTURES_TABLE;
 const CLIENTS = process.env.CLIENTS_TABLE;
 
 // 공개 응답에서 제거할 민감 필드 (강의료 등)
-const SENSITIVE_LECTURE_FIELDS = ['fee', 'netPayment', 'taxDeduction', 'notes', 'contractor', 'paymentStatus'];
+const SENSITIVE_LECTURE_FIELDS = ['fee', 'netPayment', 'taxDeduction', 'notes', 'contractor', 'paymentStatus', 'receivedAmount'];
 
 const json = (statusCode, body) => ({
   statusCode,

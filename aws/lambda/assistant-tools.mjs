@@ -32,6 +32,7 @@ const lectureProps = {
   taxDeduction: { type: 'string', enum: TAX_DEDUCTIONS, description: '세금공제: none 없음, 3.3·8.8 원천징수, vat 부가세 별도' },
   netPayment: { type: 'number', description: '실지급액(원). 생략하면 강의료와 세금공제로 계산한다' },
   paymentStatus: { type: 'string', enum: PAYMENT_STATUSES, description: '입금 여부' },
+  receivedAmount: { type: 'number', description: '일부입금(partial)일 때 지금까지 받은 금액(원). 미수 = 실지급액 − 받은 금액' },
   notes: { type: 'string', description: '기타사항' },
 };
 
@@ -184,6 +185,7 @@ function pickLecture(l) {
     id: l.id, date: l.date, name: l.name, client: l.client, audience: l.audience, contractor: l.contractor,
     location: l.location, duration: l.duration, fee: l.fee || 0, taxDeduction: l.taxDeduction,
     netPayment: netPaymentOf(l), paymentStatus: l.paymentStatus, notes: l.notes,
+    receivedAmount: l.paymentStatus === 'partial' && l.receivedAmount ? l.receivedAmount : undefined,
   };
   for (const k of Object.keys(out)) if (out[k] === undefined || out[k] === '') delete out[k];
   return out;

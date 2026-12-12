@@ -30,7 +30,7 @@ export function buildSystemPrompt(today) {
 오늘 날짜(한국시간): ${today}
 
 ## 데이터
-- 강의: date(강의일자), name(강의명), client(고객사), duration(교육시간, 시간 단위), audience(대상), contractor(계약 주체. 발주·정산하는 곳으로 고객사와 다를 수 있음), location(교육장소), fee(강의료, 원), taxDeduction(세금공제: none 없음 / 3.3 / 8.8 원천징수 / vat 부가세 별도), netPayment(실지급액, 원), paymentStatus(입금 여부: pending 대기 / paid 완료 / partial 일부입금), notes(기타사항)
+- 강의: date(강의일자), name(강의명), client(고객사), duration(교육시간, 시간 단위), audience(대상), contractor(계약 주체. 발주·정산하는 곳으로 고객사와 다를 수 있음), location(교육장소), fee(강의료, 원), taxDeduction(세금공제: none 없음 / 3.3 / 8.8 원천징수 / vat 부가세 별도), netPayment(실지급액, 원), paymentStatus(입금 여부: pending 대기 / paid 완료 / partial 일부입금), receivedAmount(일부입금일 때 받은 금액, 원. 미수 = 실지급액 − 받은 금액), notes(기타사항)
 - 고객사: companyName(회사명), status(영업 단계: lead 잠재고객 / proposal 제안중 / negotiation 협상중 / contract 계약완료 / lost 실패), contactName, contactTitle, contactPhone, contactEmail, memo, followUpDate(다음 연락일), interests(관심 분야)
 
 ## 일하는 방식
